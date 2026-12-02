@@ -11,8 +11,8 @@ from pathlib import Path
 
 import yaml
 
+from axiomize import general_engine_core as core
 from axiomize.general_engine import export_model
-from axiomize.general_engine_core import export_model as core_export_model
 from axiomize.model_ir import ModelIR
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,10 +44,8 @@ def test_yaml_export_round_trips_ir_exactly() -> None:
 
 
 def test_yaml_export_still_fail_closed_without_pyyaml(monkeypatch) -> None:
-    import axiomize.general_engine_core as core
-
     monkeypatch.setattr(core, "_module_present", lambda name: False)
-    out = core_export_model(_model(), format="yaml")
+    out = core.export_model(_model(), format="yaml")
     assert out["status"] == "TOOL_UNAVAILABLE"
     assert "JSON" in out["detail"]
 
