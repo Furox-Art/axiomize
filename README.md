@@ -306,6 +306,15 @@ is repeated at the top of this README for clients that scrape it.
 - Converts written reports to LaTeX via `axiomize-to-latex`, which is a separate path
 - Keeps an integrity-checked run ledger, so a stored result can be verified before use
 
+### Evidence input validation (unreleased source-tree changes)
+
+`Falsifier` requires direction exactly `above` or `below`, a finite threshold, and
+finite observed values; invalid inputs raise `ValueError` (MCP: invalid params,
+`-32602`). Equality remains non-triggering; missing observations remain `UNVERIFIED`,
+with `FAIL` taking precedence. Confidence-ledger weights must be finite and
+nonnegative, and the resolved default-plus-custom weight total must be finite;
+overflow raises `ValueError` rather than renormalizing. Zero weights remain valid.
+
 ## Honest limits
 
 - It does not make a bad model good. It makes a bad model fail loudly.

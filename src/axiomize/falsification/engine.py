@@ -6,6 +6,7 @@ direction, and evaluates to PASS/FAIL against real observations.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,7 +21,15 @@ class Falsifier:
     direction: str = "above"
     model_id: str = ""
 
+    def __post_init__(self) -> None:
+        if self.direction not in ("above", "below"):
+            raise ValueError("direction must be above or below")
+        if not math.isfinite(self.threshold):
+            raise ValueError("threshold must be finite")
+
     def evaluate(self, value: float) -> dict[str, Any]:
+        if not math.isfinite(value):
+            raise ValueError("observed value must be finite")
         triggered = value > self.threshold if self.direction == "above" else value < self.threshold
         return {
             "falsifier": self.name,

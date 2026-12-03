@@ -165,6 +165,67 @@ def test_public_tool_wrapper_cannot_expose_internal_errors(
     assert expected in result["error"]
 
 
+@pytest.mark.parametrize("field,value,reason", [
+    ("threshold", float("nan"), "finite"),
+    ("threshold", float("inf"), "finite"),
+    ("threshold", float("-inf"), "finite"),
+    ("observed", float("nan"), "finite"),
+    ("observed", float("inf"), "finite"),
+    ("observed", float("-inf"), "finite"),
+    ("direction", "abvoe", "direction"),
+    ("direction", "ABOVE", "direction"),
+    ("direction", "below ", "direction"),
+    ("direction", "", "direction"),
+])
+def test_real_falsification_invalid_inputs_map_to_mcp_invalid_params(field, value, reason):
+    falsifier = {"name": "boundary", "observable": "y", "threshold": 10.0, "direction": "above"}
+    arguments = {"falsifiers": [falsifier], "observations": {"y": 9.0}}
+    if field == "observed":
+        arguments["observations"]["y"] = value
+    else:
+        falsifier[field] = value
+    response = mcp_server.handle_message({
+        "jsonrpc": "2.0", "method": "tools/call", "id": 102,
+        "params": {"name": "axiomize.falsify", "arguments": arguments},
+    })
+    assert response["id"] == 102
+    assert "result" not in response
+    assert response["error"]["code"] == -32602
+    assert reason in response["error"]["message"]
+    assert mcp_server.call_tool("axiomize.falsify", arguments) == {"error": response["error"]["message"]}
+
+
+@pytest.mark.parametrize("direction,threshold,observed,expected", [
+    ("above", 10.0, 9.0, "PASS"),
+    ("above", 10.0, 10.0, "PASS"),
+    ("above", 10.0, 11.0, "FAIL"),
+    ("below", 10.0, 9.0, "FAIL"),
+    ("below", 10.0, 10.0, "PASS"),
+    ("below", 10.0, 11.0, "PASS"),
+    ("above", 0.0, 0.0, "PASS"),
+    ("below", 0.0, 0.0, "PASS"),
+])
+def test_real_falsification_finite_boundaries_survive_mcp_serialization(direction, threshold, observed, expected):
+    response = mcp_server.handle_message({
+        "jsonrpc": "2.0", "method": "tools/call", "id": 103,
+        "params": {"name": "axiomize.falsify", "arguments": {
+            "falsifiers": [{
+                "name": "boundary", "observable": "y",
+                "threshold": threshold, "direction": direction,
+            }],
+            "observations": {"y": observed},
+        }},
+    })
+    assert "error" not in response
+    assert response["result"]["isError"] is False
+    outcome = json.loads(response["result"]["content"][0]["text"])
+    assert outcome["model_status"] == expected
+    assert outcome["untested"] == []
+    assert outcome["results"][0]["observed"] == observed
+    assert outcome["results"][0]["triggered"] is (expected == "FAIL")
+    assert outcome["results"][0]["status"] == expected
+
+
 def test_mcp_failed_scientific_result_remains_explicitly_failed(monkeypatch):
     monkeypatch.setattr(mcp_server, "_call_tool", lambda *args, **kwargs: {
         "status": "FAIL", "error": "measurement falsified",
