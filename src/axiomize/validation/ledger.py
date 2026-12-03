@@ -17,6 +17,7 @@ Kurallar:
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -162,9 +163,13 @@ def _resolve_weights(
         for raw_kind, weight in weights.items():
             kind = _normalize_kind(str(raw_kind))
             weight = float(weight)
+            if not math.isfinite(weight):
+                raise ValueError(f"{kind}: agirlik sonlu olmali")
             if weight < 0:
                 raise ValueError(f"{kind}: agirlik negatif olamaz")
             resolved[kind] = weight
+    if not math.isfinite(sum(resolved.values())):
+        raise ValueError("toplam agirlik sonlu olmali")
     return resolved
 
 

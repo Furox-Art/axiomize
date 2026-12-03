@@ -23,6 +23,39 @@ def test_actual_observation_is_compared_to_declared_boundary(direction, observed
     assert outcome["observed"] == observed
 
 
+@pytest.mark.parametrize("direction", ["above", "below"])
+@pytest.mark.parametrize("threshold", [float("nan"), float("inf"), float("-inf")])
+def test_nonfinite_threshold_is_rejected_at_construction(direction, threshold):
+    with pytest.raises(ValueError, match="threshold.*finite"):
+        Falsifier("invalid boundary", "rate", threshold, direction)
+
+
+@pytest.mark.parametrize("direction", ["abvoe", "ABOVE", "below ", ""])
+def test_invalid_direction_is_rejected_at_construction(direction):
+    with pytest.raises(ValueError, match="direction"):
+        Falsifier("invalid direction", "rate", 10.0, direction)
+
+
+@pytest.mark.parametrize("direction", ["above", "below"])
+@pytest.mark.parametrize("observed", [float("nan"), float("inf"), float("-inf")])
+def test_nonfinite_observation_is_rejected_before_comparison(direction, observed):
+    falsifier = Falsifier("invalid observation", "rate", 10.0, direction)
+    with pytest.raises(ValueError, match="finite"):
+        falsifier.evaluate(observed)
+    with pytest.raises(ValueError, match="finite"):
+        evaluate_falsifiers([falsifier], {"rate": observed})
+
+
+@pytest.mark.parametrize("direction", ["above", "below"])
+def test_zero_threshold_and_observation_remain_valid(direction):
+    falsifier = Falsifier("zero boundary", "rate", 0.0, direction)
+    outcome = falsifier.evaluate(0.0)
+    assert outcome["triggered"] is False
+    assert outcome["status"] is S.PASS
+    assert outcome["observed"] == 0.0
+    assert outcome["threshold"] == 0.0
+
+
 def test_no_falsifiers_does_not_fabricate_a_verified_model():
     result = evaluate_falsifiers([], {})
     assert result["model_status"] is S.UNVERIFIED

@@ -202,12 +202,59 @@ def test_falsifier_list_cannot_be_guessed_or_unbounded(falsifiers):
         service.falsify_service({"falsifiers": falsifiers})
 
 
-def test_nonfinite_falsification_threshold_is_explicitly_rejected():
+@pytest.mark.parametrize("threshold", [float("nan"), float("inf"), float("-inf")])
+def test_nonfinite_falsification_threshold_is_explicitly_rejected(threshold):
     with pytest.raises(ValueError, match="finite"):
         service.falsify_service({"falsifiers": [{
             "name": "bad", "observable": "y",
-            "threshold": float("nan"),
+            "threshold": threshold,
         }]})
+
+
+@pytest.mark.parametrize("direction", ["abvoe", "ABOVE", "below ", ""])
+def test_falsification_service_rejects_invalid_direction_even_without_observations(direction):
+    with pytest.raises(ValueError, match="direction"):
+        service.falsify_service({"falsifiers": [{
+            "name": "bad direction", "observable": "y",
+            "threshold": 10.0, "direction": direction,
+        }]})
+
+
+@pytest.mark.parametrize("direction", ["above", "below"])
+@pytest.mark.parametrize("observed", [float("nan"), float("inf"), float("-inf")])
+def test_falsification_service_propagates_nonfinite_observation_error(direction, observed):
+    with pytest.raises(ValueError, match="finite"):
+        service.falsify_service({
+            "falsifiers": [{
+                "name": "bad measurement", "observable": "y",
+                "threshold": 10.0, "direction": direction,
+            }],
+            "observations": {"y": observed},
+        })
+
+
+@pytest.mark.parametrize("direction,threshold,observed,expected", [
+    ("above", 10.0, 9.0, "PASS"),
+    ("above", 10.0, 10.0, "PASS"),
+    ("above", 10.0, 11.0, "FAIL"),
+    ("below", 10.0, 9.0, "FAIL"),
+    ("below", 10.0, 10.0, "PASS"),
+    ("below", 10.0, 11.0, "PASS"),
+    ("above", 0.0, 0.0, "PASS"),
+    ("below", 0.0, 0.0, "PASS"),
+])
+def test_falsification_service_preserves_finite_boundaries(direction, threshold, observed, expected):
+    outcome = service.falsify_service({
+        "falsifiers": [{
+            "name": "boundary", "observable": "y",
+            "threshold": threshold, "direction": direction,
+        }],
+        "observations": {"y": observed},
+    })
+    assert outcome["model_status"] == expected
+    assert outcome["untested"] == []
+    assert outcome["results"][0]["observed"] == observed
+    assert outcome["results"][0]["triggered"] is (expected == "FAIL")
 
 
 def test_scientific_tool_inventory_reports_actual_availability():
