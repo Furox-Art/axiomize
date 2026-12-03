@@ -104,7 +104,7 @@ matches; otherwise the README must say which of the two states it is in, because
 is not a published fix. The badges are live; when the two registries disagree, per-registry
 availability is documented here instead of claiming a single "current" version for both.
 
-At the time of writing (2026-10-30), PyPI and npm both serve **1.14.2**.
+At the time of writing (2026-12-03), PyPI and npm both serve **1.15.0**.
 
 ## Supply-chain attestations: what exists and what does not
 
