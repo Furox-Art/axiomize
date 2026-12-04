@@ -47,6 +47,30 @@ def test_nonfinite_observation_is_rejected_before_comparison(direction, observed
 
 
 @pytest.mark.parametrize("direction", ["above", "below"])
+@pytest.mark.parametrize("observed", ["abc", "11", None, [1, 2], {"a": 1}, object()])
+def test_non_numeric_observation_is_rejected_as_value_error(direction, observed):
+    """A malformed observation is bad input, not an internal fault.
+
+    ``math.isfinite`` raises ``TypeError`` for anything that is not a real
+    number. The documented contract for a falsifier is that invalid input raises
+    ``ValueError`` (which the REST server maps to 400 and the MCP dispatcher to
+    ``-32602``); a bare ``TypeError`` escapes both handlers and surfaces as a
+    500 / ``-32000`` internal error instead.
+    """
+    falsifier = Falsifier("non numeric observation", "rate", 10.0, direction)
+    with pytest.raises(ValueError, match="numeric"):
+        falsifier.evaluate(observed)
+    with pytest.raises(ValueError, match="numeric"):
+        evaluate_falsifiers([falsifier], {"rate": observed})
+
+
+@pytest.mark.parametrize("threshold", ["abc", "10", None, [1, 2], {"a": 1}])
+def test_non_numeric_threshold_is_rejected_as_value_error(threshold):
+    with pytest.raises(ValueError, match="numeric"):
+        Falsifier("non numeric boundary", "rate", threshold, "above")
+
+
+@pytest.mark.parametrize("direction", ["above", "below"])
 def test_zero_threshold_and_observation_remain_valid(direction):
     falsifier = Falsifier("zero boundary", "rate", 0.0, direction)
     outcome = falsifier.evaluate(0.0)
