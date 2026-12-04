@@ -176,6 +176,16 @@ def test_public_tool_wrapper_cannot_expose_internal_errors(
     ("direction", "ABOVE", "direction"),
     ("direction", "below ", "direction"),
     ("direction", "", "direction"),
+    # A non-real payload is client input, so it must be classified as invalid
+    # params (-32602) rather than escaping as TypeError into -32000.
+    ("observed", "abc", "numeric"),
+    ("observed", "11", "numeric"),
+    ("observed", None, "numeric"),
+    ("observed", [1, 2], "numeric"),
+    ("observed", {"a": 1}, "numeric"),
+    ("threshold", "abc", "numeric"),
+    ("threshold", None, "numeric"),
+    ("threshold", [1, 2], "numeric"),
 ])
 def test_real_falsification_invalid_inputs_map_to_mcp_invalid_params(field, value, reason):
     falsifier = {"name": "boundary", "observable": "y", "threshold": 10.0, "direction": "above"}
