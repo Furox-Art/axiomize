@@ -44,7 +44,7 @@ function runAxiomize(args) {
     spawnFailed = true;
     process.stderr.write(`axiomize: failed to start Python interpreter: ${err.message}\n`);
     process.stderr.write(
-      'axiomize: install Python 3.10+ and the axiomize package (`pip install axiomize`).\n',
+      'axiomize: install Python 3.11+ and the axiomize package (`pip install axiomize`).\n',
     );
     process.exitCode = 127;
   });
