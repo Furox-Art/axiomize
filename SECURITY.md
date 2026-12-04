@@ -7,8 +7,8 @@ a vulnerability also affects the current line, in which case both are patched.
 
 | Version | Supported |
 |---|---|
-| 1.14.x | yes |
-| < 1.14 | no |
+| 1.15.x | yes |
+| < 1.15 | no |
 
 A fix affecting distributed runtime behavior ships as a patch version built and tested
 from the final merged commit on `main`. Unmerged branch artifacts are not release evidence
@@ -41,12 +41,12 @@ Network-facing REST service binding is loopback-only by default. Remote binding 
 ## Supply chain
 
 Distribution integrity and build provenance are separate properties, and Axiomize publishes them
-at different levels on purpose. State at `1.14.2`:
+at different levels on purpose. State at `1.15.0`:
 
 | Channel | Signed build provenance | What you can verify today |
 |---|---|---|
 | PyPI | **yes**, PEP 740 attestations for the wheel and the sdist | A Sigstore bundle naming `Furox-Art/axiomize` via `release.yml`, environment `pypi`, whose attested subject digest equals the file you downloaded |
-| npm | **yes** at `1.14.2`, SLSA provenance and an npm publish attestation | A bundle naming `Furox-Art/axiomize` and `.github/workflows/npm-publish.yml`, whose attested subject digest equals the published tarball's `dist.integrity` |
+| npm | **yes** at `1.15.0`, SLSA provenance and an npm publish attestation | A bundle naming `Furox-Art/axiomize` and `.github/workflows/npm-publish.yml`, whose attested subject digest equals the published tarball's `dist.integrity` |
 
 What this does and does not mean for you:
 
@@ -55,10 +55,10 @@ What this does and does not mean for you:
   would be equally present on a broken release.
 - `dist.integrity` and PyPI `digests.sha256` prove the bytes you received are the bytes the
   registry published. They do not identify who built them or from which commit.
-- Only an attestation bundle carries the build-workflow identity. At `1.14.2` both registries
+- Only an attestation bundle carries the build-workflow identity. At `1.15.0` both registries
   provide one; npm `1.14.1` and every earlier npm release provide none.
 
-Pinning by digest remains a sound baseline. The npm trusted publisher is registered and `1.14.2`
+Pinning by digest remains a sound baseline. The npm trusted publisher is registered and `1.15.0`
 was published through it; the missing attestations on `1.14.1` and every earlier npm release are
 permanent because attestations cannot be backfilled onto an already-published version.
 

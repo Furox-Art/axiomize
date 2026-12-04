@@ -130,6 +130,34 @@ def _npm_version() -> str:
     return match.group(1)
 
 
+def _security_supported_line() -> str:
+    """The supported release line declared in ``SECURITY.md``.
+
+    ``SECURITY.md`` opens with "The latest published release is the supported
+    line" and then states that line in a table. The table is prose, so it went
+    stale on the 1.15.0 release and kept advertising ``1.14.x`` as supported
+    while both registries served 1.15.0. Pinning it here means the next release
+    cannot leave the security policy pointing at the previous line.
+    """
+    text = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    supported = re.search(
+        r"^\|\s*(\d+\.\d+)\.x\s*\|\s*yes\s*\|\s*$", text, re.MULTILINE
+    )
+    if not supported:
+        raise RuntimeError("SECURITY.md has no '| <major>.<minor>.x | yes |' supported row")
+    unsupported = re.search(
+        r"^\|\s*<\s*(\d+\.\d+)\s*\|\s*no\s*\|\s*$", text, re.MULTILINE
+    )
+    if not unsupported:
+        raise RuntimeError("SECURITY.md has no '| < <major>.<minor> | no |' unsupported row")
+    if supported.group(1) != unsupported.group(1):
+        raise RuntimeError(
+            f"SECURITY.md supported row {supported.group(1)} disagrees with the "
+            f"unsupported row {unsupported.group(1)}"
+        )
+    return supported.group(1)
+
+
 def main() -> int:
     versions = {
         "pyproject": _project_version(),
@@ -146,6 +174,16 @@ def main() -> int:
         print(f"{name:12s} {value}")
     if len(set(versions.values())) != 1:
         print("FAIL: release versions differ; update package, trigger and public docs together", file=sys.stderr)
+        return 1
+    project_version = versions["pyproject"]
+    supported_line = _security_supported_line()
+    print(f"{'security_md':12s} {supported_line}.x")
+    if supported_line != ".".join(project_version.split(".")[:2]):
+        print(
+            f"FAIL: SECURITY.md advertises {supported_line}.x as the supported line, "
+            f"but the release is {project_version}",
+            file=sys.stderr,
+        )
         return 1
     if not _release_ref_is_allowed():
         return 1
