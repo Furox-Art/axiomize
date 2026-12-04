@@ -108,15 +108,20 @@ jobs:
           cache-dependency-path: |
             pyproject.toml
             requirements-test.txt
-      - name: Install pinned quality tooling
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install "ruff==0.17.0" "mypy==2.4.0" pytest pytest-cov
-      - name: Install the package under test
+      - name: Install the package under test with its pinned quality tooling
+        # `.[dev]` is the single source of truth for the ratchet toolchain: it
+        # pins ruff and mypy exactly, and .github/quality-baseline.json records
+        # those same versions under `tool_versions`. Installing a *second* set of
+        # pins here used to be silently undone by this step, so the job measured
+        # ruff/mypy versions the baseline did not name. See
+        # .github/scripts/quality_ratchet.py for why that matters.
+        #
         # The suite imports `axiomize` and the force-included skill tools. An
         # editable install plus the repo-root conftest.py is what makes a single
         # test file runnable on its own; see conftest.py for why both paths exist.
-        run: python -m pip install -e ".[dev]"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
       - name: Test suite with coverage
         run: |
           python -m pytest tests/ -q --cov=axiomize --cov-report=xml --cov-report=term --junitxml=pytest-quality.xml

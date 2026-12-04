@@ -7,8 +7,8 @@
     "Regenerate deliberately with: python .github/scripts/quality_ratchet.py --update-baseline"
   ],
   "tool_versions": {
-    "ruff": "0.17.0",
-    "mypy": "2.4.0"
+    "ruff": "0.17.6",
+    "mypy": "2.4.1"
   },
   "ruff": {
     "select": [
@@ -26,13 +26,13 @@
       "E702",
       "E741"
     ],
-    "max_errors": 81
+    "max_errors": 73
   },
   "mypy": {
     "targets": [
       "src/axiomize"
     ],
-    "max_errors": 35
+    "max_errors": 30
   },
   "coverage": {
     "min_percent": 100
