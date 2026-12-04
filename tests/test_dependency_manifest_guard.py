@@ -64,9 +64,9 @@ def pyproject_requirements(pyproject: Path = PYPROJECT) -> list[str]:
     """Return the raw requirement strings from ``[project] dependencies``.
 
     The ``[project]`` table is extracted textually rather than with
-    ``tomllib``, which is stdlib only on 3.11+ while the CI matrix still
-    runs 3.10. This mirrors how ``.github/scripts/version_lockstep.py``
-    reads the same file for the same reason.
+    ``tomllib``. This mirrors how ``.github/scripts/check_release_contract.py``
+    reads the same file, and keeps the guard usable from a bare checkout that
+    has no third-party TOML parser available.
     """
     text = pyproject.read_text(encoding="utf-8")
     try:
