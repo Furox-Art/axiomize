@@ -253,11 +253,16 @@ publish event. `1.14.1` and every earlier npm release stay unattested.
 if a documented `attested` value disagrees with the live registry. Editing the value here to match
 what you *want* to be true does not help: the check reads the registry, not the file.
 
-The current block, verified 2026-10-30 against the live endpoints:
+The current block, verified 2026-12-04 against the live endpoints:
 
 <!-- provenance-claims:begin -->
 ```json
 [
+  {"registry": "pypi", "package": "axiomize", "version": "1.15.0",
+   "filename": "axiomize-1.15.0-py3-none-any.whl", "attested": true},
+  {"registry": "pypi", "package": "axiomize", "version": "1.15.0",
+   "filename": "axiomize-1.15.0.tar.gz", "attested": true},
+  {"registry": "npm", "package": "axiomize", "version": "1.15.0", "attested": true},
   {"registry": "pypi", "package": "axiomize", "version": "1.14.2",
    "filename": "axiomize-1.14.2-py3-none-any.whl", "attested": true},
   {"registry": "pypi", "package": "axiomize", "version": "1.14.2",
