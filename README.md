@@ -310,10 +310,14 @@ is repeated at the top of this README for clients that scrape it.
 
 `Falsifier` requires direction exactly `above` or `below`, a finite threshold, and
 finite observed values; invalid inputs raise `ValueError` (MCP: invalid params,
-`-32602`). Equality remains non-triggering; missing observations remain `UNVERIFIED`,
-with `FAIL` taking precedence. Confidence-ledger weights must be finite and
-nonnegative, and the resolved default-plus-custom weight total must be finite;
-overflow raises `ValueError` rather than renormalizing. Zero weights remain valid.
+`-32602`). A threshold or observation that is not a real number at all — a string,
+`null`, a list or an object — is invalid input too, and raises the same `ValueError`
+rather than a `TypeError`, so REST answers 400 and MCP answers `-32602` instead of
+reporting an internal fault. Equality remains non-triggering; missing observations
+remain `UNVERIFIED`, with `FAIL` taking precedence. Confidence-ledger weights must be
+finite and nonnegative, and the resolved default-plus-custom weight total must be
+finite; overflow raises `ValueError` rather than renormalizing. Zero weights remain
+valid.
 
 ## Honest limits
 

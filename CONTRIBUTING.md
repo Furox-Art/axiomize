@@ -52,7 +52,7 @@ Every new model mode must print sanity checks and exit non-zero when they fail. 
 
 ## Style
 
-- Markdown for docs; Python 3.10+ (matching `requires-python`). Standalone skill tools stay
+- Markdown for docs; Python 3.11+ (matching `requires-python`). Standalone skill tools stay
   on stdlib + numpy/scipy so they can run without the full scientific stack.
 - No comments in code unless explaining a non-obvious formula's origin.
 - English for repo content.

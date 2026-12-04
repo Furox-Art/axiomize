@@ -18,7 +18,7 @@ substituting a weaker method:
 axiomize capabilities
 ```
 
-Requires Python 3.10 or newer. Optional extras: `axiomize[full]` for PyMC/JAX
+Requires Python 3.11 or newer. Optional extras: `axiomize[full]` for PyMC/JAX
 Bayesian sampling, `axiomize[playground]` for the Gradio playground.
 
 ## 2. Clarify the idea before committing to numbers
