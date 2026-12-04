@@ -32,9 +32,9 @@ PyYAML>=6.0
 # dropped the whole pip update job for this repository, so no dependency
 # update could ever be proposed here.
 #
-# The `<5` cap stays, but it is now stated once and applies everywhere rather
-# than only on Darwin. The reason is a packaging defect in z3-solver 5.x, not
-# a missing wheel: the 5.3.1.0 macOS wheel is *named* macosx_13_0_arm64 but
+# The cap is `<6`. It used to be `<5`, stated once and applying everywhere
+# rather than only on Darwin, because of a packaging defect in z3-solver 5.x,
+# not a missing wheel: the macOS arm64 wheel is *named* macosx_13_0_arm64 but
 # its WHEEL metadata declares "Tag: py3-none-macosx_13_3_arm64". pip's
 # `check` compares that declared tag against the tags the platform supports,
 # and macOS 11+ only ever reports minor version 0 for a major version
@@ -42,9 +42,12 @@ PyYAML>=6.0
 #
 #   z3-solver 5.3.1.0 is not supported on this platform
 #
-# That is a `pip check` failure in the macOS job of the wheel CLI matrix.
-# Every 4.x release ships a macosx_13_0 wheel whose WHEEL tag agrees with
-# its filename, so capping below 5 is what keeps the macOS job green.
+# That was a `pip check` failure in the macOS job of the wheel CLI matrix.
+# Releases 5.0.0.0, 5.1.0.0, 5.3.0.0 and 5.3.1.0 carry the mismatched tag;
+# 5.3.2.0, 5.3.3.0, 5.4.0.0, 5.4.1.0 and 5.4.2.0 declare the tag their
+# filename carries, as every 4.x release does. The range therefore spans both
+# majors and resolves to the newest release, so a 5.x that reintroduces the
+# mismatch turns the macOS wheel-cli job red instead of failing silently.
 #
 # Keeping the cap unconditional is what makes a single declaration possible.
 # The old darwin-only split was not a valid way to express this anyway, since
@@ -53,10 +56,10 @@ PyYAML>=6.0
 #
 # One requirement in both files also keeps `pip check` satisfied: the
 # installed distribution's own requirement and this manifest now state the
-# same thing. The engine is verified against 4.15.4.0, the version this range
-# resolves to on CI, and against 5.3.1.0 on the platforms where 5.x installs
-# cleanly.
-z3-solver>=4.12,<5
+# same thing. The engine is verified against 5.4.2.0, the version this range
+# now resolves to on CI; the 4.x line it used to resolve to (4.15.4.0 when the
+# cap was written, 4.16.0.0 is the newest 4.x) stays inside the range.
+z3-solver>=4.12,<6
 control>=0.10
 cvxpy>=1.5
 casadi>=3.6
