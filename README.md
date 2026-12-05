@@ -262,7 +262,7 @@ LaTeX is **not** in this dispatch chain. `latex`, `tex` and `pdf` raise
 | Domain packs | [packs/](packs/domain-packs.md) | 12 |
 | Perspective lenses | [skills/axiomize/perspectives/](skills/axiomize/perspectives/) | 15 |
 | Report templates | [skills/axiomize/templates/](skills/axiomize/templates/) | 5 |
-| Worked examples | [examples/](examples/) | 18 `.md` + `quickstart_sir.py` |
+| Worked examples | [examples/](examples/) | 18 `.md` + 4 `.py` + 3 `.txt` + `canvasxpress/` |
 | MCP registry manifest | [server.json](server.json) | 1 |
 
 `server.json` is what the MCP registry reads to publish `axiomize mcp`; its `mcp-name` line
@@ -337,7 +337,7 @@ valid.
 
 - Quickstart and workflow: [furox-art.github.io/axiomize](https://furox-art.github.io/axiomize/)
 - Worked examples: [example gallery](https://furox-art.github.io/axiomize/example-gallery/),
-  or the [18 scenario reports plus the quickstart in `examples/`](examples/)
+  or the [18 scenario reports plus 4 scripts, 3 recorded outputs and `canvasxpress/` in `examples/`](examples/)
 - Domain packs (which lenses matter per field):
   [packs/domain-packs.md](packs/domain-packs.md)
 - Agent integration (MCP, REST, CLI): [docs/integrations.md](docs/integrations.md)
