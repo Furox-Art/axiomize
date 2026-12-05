@@ -1,2 +1,2 @@
-axiomize 1.15.0
-unit-scale fail-closed checks, mandatory-units flag, correlated uncertainty, multi-start calibration; export status + sweep flake fix
+axiomize 1.15.1
+maintenance release: version metadata only, no behaviour change

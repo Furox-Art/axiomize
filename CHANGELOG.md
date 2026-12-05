@@ -2,6 +2,15 @@
 
 All notable changes to Axiomize are documented here. Axiomize follows semantic versioning; release claims are tied to exact-wheel CI/release evidence.
 
+## [1.15.1] - 2026-12-05
+
+### Changed
+
+- Maintenance release: version metadata only (`pyproject.toml`, `package.json`,
+  `src/axiomize/__init__.py`, `codemeta.json`, `CITATION.cff`, `server.json`,
+  the release trigger and the README package line). No behaviour change and no
+  new public surface.
+
 ## [1.15.0] - 2026-11-19
 
 ### Added
