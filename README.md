@@ -352,13 +352,13 @@ PyPI releases are published with **PEP 740 attestations**: both the wheel and th
 Sigstore bundle naming `Furox-Art/axiomize` via `release.yml`, environment `pypi`, and each
 attested digest matches the file you download. You can confirm that before installing.
 
-npm `1.15.0` is published with **SLSA provenance** as well: the registry serves a bundle naming
+npm `1.15.1` is published with **SLSA provenance** as well: the registry serves a bundle naming
 `Furox-Art/axiomize` and `.github/workflows/npm-publish.yml`, and its attested subject digest equals
 the tarball's `dist.integrity`. npm `1.14.1` and every earlier npm release serve no attestation;
 those gaps are permanent and cannot be backfilled:
 
 ```bash
-npm view axiomize@1.15.0 dist.integrity   # pin this; npm ci enforces it from a lockfile
+npm view axiomize@1.15.1 dist.integrity   # pin this; npm ci enforces it from a lockfile
 ```
 
 Three different things are easy to confuse. A **PEP 740 or SLSA attestation** says a build workflow
@@ -367,7 +367,7 @@ altered its own metadata — every npm version has those, token or OIDC, and the
 provenance. **`dist.integrity` / `digests.sha256`** say the bytes you have are the bytes that were
 published, but not who built them.
 
-Pinning by digest remains a sound baseline; on `1.15.0` you can additionally check the attestation.
+Pinning by digest remains a sound baseline; on `1.15.1` you can additionally check the attestation.
 PyPI and npm trusted publishers are both registered. Verification commands, the per-file PyPI
 endpoint shape, and what each of the three proves are in
 [docs/documentation.md](docs/documentation.md#supply-chain-attestations-what-exists-and-what-does-not),
@@ -377,7 +377,7 @@ and CI re-checks the provenance claims in that document against both registries 
 
 `npx axiomize` works and forwards to `python -m axiomize.cli`, so it needs Python and
 `pip install axiomize` underneath; it is not a standalone binary. The current npm release is
-`1.15.0`; the old `1.12.2` tag was broken (`index.js` had a syntax error), and `1.12.4` was the
+`1.15.1`; the old `1.12.2` tag was broken (`index.js` had a syntax error), and `1.12.4` was the
 first working release in that line.
 
 ## Related projects

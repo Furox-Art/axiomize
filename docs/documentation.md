@@ -104,7 +104,7 @@ matches; otherwise the README must say which of the two states it is in, because
 is not a published fix. The badges are live; when the two registries disagree, per-registry
 availability is documented here instead of claiming a single "current" version for both.
 
-At the time of writing (2026-12-03), PyPI and npm both serve **1.15.0**.
+At the time of writing (2026-12-09), PyPI and npm both serve **1.15.1**.
 
 ## Supply-chain attestations: what exists and what does not
 
@@ -253,11 +253,16 @@ publish event. `1.14.1` and every earlier npm release stay unattested.
 if a documented `attested` value disagrees with the live registry. Editing the value here to match
 what you *want* to be true does not help: the check reads the registry, not the file.
 
-The current block, verified 2026-12-04 against the live endpoints:
+The current block, verified 2026-12-09 against the live endpoints:
 
 <!-- provenance-claims:begin -->
 ```json
 [
+  {"registry": "pypi", "package": "axiomize", "version": "1.15.1",
+   "filename": "axiomize-1.15.1-py3-none-any.whl", "attested": true},
+  {"registry": "pypi", "package": "axiomize", "version": "1.15.1",
+   "filename": "axiomize-1.15.1.tar.gz", "attested": true},
+  {"registry": "npm", "package": "axiomize", "version": "1.15.1", "attested": true},
   {"registry": "pypi", "package": "axiomize", "version": "1.15.0",
    "filename": "axiomize-1.15.0-py3-none-any.whl", "attested": true},
   {"registry": "pypi", "package": "axiomize", "version": "1.15.0",

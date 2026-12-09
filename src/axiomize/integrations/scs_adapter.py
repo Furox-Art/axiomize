@@ -15,10 +15,20 @@ import numpy as np
 from axiomize.validation.cross import CrossResult, compare_values, unavailable
 
 
+def _spec_available(module: str) -> bool:
+    try:
+        return importlib.util.find_spec(module) is not None
+    except (ImportError, AttributeError, ValueError):
+        return False
+
+
 def scs_probe() -> dict[str, bool]:
+    # Probe the submodule the adapter actually imports. A top-level ``cds``
+    # namespace package without ``cds.diffeq`` (for example a stub carrying
+    # only ``py.typed``) must not report the backend as available.
     return {
-        "cds": importlib.util.find_spec("cds") is not None,
-        "cds2": importlib.util.find_spec("cds2") is not None,
+        "cds": _spec_available("cds.diffeq"),
+        "cds2": _spec_available("cds2"),
     }
 
 

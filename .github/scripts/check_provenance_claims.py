@@ -32,6 +32,7 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -149,6 +150,33 @@ def parse_claims(text: str) -> list[dict[str, str]]:
     return claims
 
 
+def current_version_coverage_gaps(claims: list[dict[str, str]]) -> list[str]:
+    """The block must cover the version pyproject.toml currently declares.
+
+    Without this, a release can ship while the newest documented claim is
+    still the previous version, and every row keeps passing because each
+    listed row is checked but the current release is never listed.
+    """
+    manifest = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    version = manifest["project"]["version"]
+    gaps: list[str] = []
+    pypi_files = {
+        claim.get("filename", "")
+        for claim in claims
+        if claim.get("registry") == "pypi" and claim.get("version") == version
+    }
+    if not any(name.endswith(".whl") for name in pypi_files):
+        gaps.append(f"no PyPI wheel claim for current version {version}")
+    if not any(name.endswith(".tar.gz") for name in pypi_files):
+        gaps.append(f"no PyPI sdist claim for current version {version}")
+    if not any(
+        claim.get("registry") == "npm" and claim.get("version") == version
+        for claim in claims
+    ):
+        gaps.append(f"no npm claim for current version {version}")
+    return gaps
+
+
 def check_pypi_claim(claim: dict[str, str]) -> tuple[bool, str]:
     filename = claim["filename"]
     url = PYPI_ENDPOINT.format(
@@ -210,6 +238,13 @@ def main() -> int:
         return 1
 
     print(f"provenance claims found in {CLAIMS_DOC.relative_to(ROOT)}: {len(claims)}")
+
+    coverage_gaps = current_version_coverage_gaps(claims)
+    if coverage_gaps:
+        print("PROVENANCE CLAIM CHECK: FAIL", file=sys.stderr)
+        for gap in coverage_gaps:
+            print(f"  - claim block does not cover the current release: {gap}", file=sys.stderr)
+        return 1
 
     if args.offline:
         print("\nOFFLINE: not verifying any claim. CI runs without --offline.")
