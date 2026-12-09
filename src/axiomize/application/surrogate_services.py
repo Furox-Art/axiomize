@@ -6,6 +6,7 @@ from typing import Any
 
 from axiomize.dimensional_engine import merge_dimension_checks
 from axiomize.general_engine import validate_model
+from axiomize.limits import MAX_POINTS, MAX_SAMPLES, bounded_int
 from axiomize.model_ir import MigrationApprovalRequired, ModelIR
 from axiomize.surrogate import (
     evaluate_surrogate,
@@ -55,9 +56,9 @@ def model_surrogate_service(payload: dict[str, Any]) -> dict[str, Any]:
             allow_unvalidated=bool(payload.get("allow_unvalidated", False)),
         )
 
-    degree = int(payload.get("degree", 2))
+    degree = bounded_int(payload.get("degree", 2), name="degree", minimum=1, maximum=3)
     holdout_fraction = float(payload.get("holdout_fraction", 0.2))
-    seed = int(payload.get("seed", 0))
+    seed = bounded_int(payload.get("seed", 0), name="seed", minimum=0, maximum=2**63 - 1)
     minimum_r2 = float(payload.get("minimum_r2", 0.95))
     maximum_nrmse = float(payload.get("maximum_nrmse", 0.10))
 
@@ -100,8 +101,8 @@ def model_surrogate_service(payload: dict[str, Any]) -> dict[str, Any]:
         parameter_ranges=ranges,
         output_specs=payload.get("output_specs"),
         t_span=(float(span[0]), float(span[1])),
-        points=int(payload.get("points", 100)),
-        samples=int(payload.get("samples", 32)),
+        points=bounded_int(payload.get("points", 100), name="points", minimum=1, maximum=MAX_POINTS),
+        samples=bounded_int(payload.get("samples", 32), name="samples", minimum=1, maximum=MAX_SAMPLES),
         degree=degree,
         holdout_fraction=holdout_fraction,
         seed=seed,

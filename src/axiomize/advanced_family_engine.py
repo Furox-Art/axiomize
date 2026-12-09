@@ -14,6 +14,12 @@ from typing import Any, Callable
 
 import numpy as np
 
+from axiomize.limits import (
+    MAX_DENSE_NETWORK_NODES,
+    MAX_OPTIMIZER_ITERATIONS,
+    MAX_RESULT_CELLS,
+    bounded_int,
+)
 from axiomize.model_ir import ModelFamily, ModelIR
 
 _ALLOWED_FUNCTIONS = {
@@ -235,9 +241,7 @@ def _simulate_pde(model: ModelIR, *, t_span: tuple[float, float], points: int,
         raise ValueError("metadata.pde must be an object")
     parameters = _parameter_values(model, parameter_overrides)
     state_names, reaction = _compile_local_vector_field(model, parameters)
-    nx = int(cfg.get("grid_points", 32))
-    if nx < 5 or nx > 4096:
-        raise ValueError("pde.grid_points must be between 5 and 4096")
+    nx = bounded_int(cfg.get("grid_points", 32), name="pde.grid_points", minimum=5, maximum=4096)
     space_span = cfg.get("space_span", cfg.get("x_span", [0.0, 1.0]))
     if not isinstance(space_span, (list, tuple)) or len(space_span) != 2:
         raise ValueError("pde.space_span must be [start, stop]")
@@ -563,7 +567,9 @@ def _solve_optimization(model: ModelIR, *, t_span: tuple[float, float], points: 
                 method=method,
                 bounds=bounds,
                 constraints=scipy_constraints,
-                options={"maxiter": int(cfg.get("maxiter", 1000))},
+                options={"maxiter": bounded_int(
+                    cfg.get("maxiter", 1000), name="maxiter", minimum=0,
+                    maximum=MAX_OPTIMIZER_ITERATIONS)},
             )
             attempts.append({"method": method, "success": bool(candidate.success), "message": str(candidate.message)})
             if candidate.success and np.all(np.isfinite(candidate.x)):
@@ -712,7 +718,9 @@ def _simulate_network(model: ModelIR, *, t_span: tuple[float, float], points: in
                 if node not in discovered:
                     discovered.append(node)
         if not discovered:
-            discovered = list(range(int(cfg.get("n_nodes", 1))))
+            discovered = list(range(bounded_int(
+                cfg.get("n_nodes", 1), name="network.n_nodes", minimum=0,
+                maximum=MAX_DENSE_NETWORK_NODES)))
         raw_nodes = discovered
     if not isinstance(raw_nodes, list) or not raw_nodes:
         raise ValueError("network.nodes must be a non-empty array")
@@ -904,10 +912,10 @@ def _infer_bayesian(model: ModelIR, *, t_span: tuple[float, float], points: int,
     sigma_spec = cfg.get("sigma", 1.0)
     if isinstance(sigma_spec, str) and sigma_spec not in pnames:
         raise ValueError("bayesian sigma parameter name is unknown")
-    draws = int(cfg.get("draws", max(200, int(points))))
-    burn = int(cfg.get("burn", max(50, draws // 4)))
-    if draws < 50 or burn < 0 or draws > 200000:
-        raise ValueError("bayesian draws must be in [50, 200000] and burn nonnegative")
+    draws = bounded_int(cfg.get("draws", max(200, int(points))),
+                        name="bayesian draws", minimum=50, maximum=200_000)
+    burn = bounded_int(cfg.get("burn", max(50, draws // 4)),
+                       name="bayesian burn", minimum=0, maximum=200_000)
     total = draws + burn
     current = np.asarray([parameters[p.name] for p in sampled_parameters], dtype=float)
     proposal_cfg = cfg.get("proposal_scale", {})
@@ -1008,9 +1016,8 @@ def _simulate_agent_based(model: ModelIR, *, t_span: tuple[float, float], points
     cfg = model.metadata.get("agents", model.metadata.get("agent_based", {}))
     if not isinstance(cfg, dict):
         raise ValueError("metadata.agents must be an object")
-    n_agents = int(cfg.get("count", cfg.get("n_agents", 100)))
-    if n_agents < 1 or n_agents > 1_000_000:
-        raise ValueError("agent count must be between 1 and 1000000")
+    n_agents = bounded_int(cfg.get("count", cfg.get("n_agents", 100)),
+                           name="agent count", minimum=1, maximum=1_000_000)
     state_vars = [v for v in model.variables if v.role == "state"]
     names = [v.name for v in state_vars]
     if not names:
@@ -1122,7 +1129,8 @@ def _simulate_discrete_event(model: ModelIR, *, t_span: tuple[float, float], poi
     sample_index = 1
     current_time = t0
     event_counts = {name: 0 for name, _, _ in compiled_events}
-    max_events = int(cfg.get("max_events", 1_000_000))
+    max_events = bounded_int(cfg.get("max_events", 1_000_000), name="max_events",
+                             minimum=0, maximum=MAX_RESULT_CELLS)
     rng = np.random.default_rng(seed)
     total_events = 0
     pvals = [parameters[name] for name in pnames]
@@ -1220,7 +1228,9 @@ def _simulate_hybrid(model: ModelIR, *, t_span: tuple[float, float], points: int
     history = np.zeros((len(time), len(names)), dtype=float)
     history[0] = y
     event_log: list[dict[str, Any]] = []
-    max_events_per_interval = int(cfg.get("max_events_per_interval", 100))
+    max_events_per_interval = bounded_int(
+        cfg.get("max_events_per_interval", 100), name="max_events_per_interval",
+        minimum=0, maximum=MAX_RESULT_CELLS)
 
     def event_wrapper(item: dict[str, Any]) -> Callable[[float, np.ndarray], float]:
         def fn(t: float, state: np.ndarray) -> float:
@@ -1407,9 +1417,8 @@ def _simulate_multiphysics(model: ModelIR, *, t_span: tuple[float, float], point
     overrides: dict[str, dict[str, float]] = {name: {} for name in components}
     previous: dict[tuple[str, str], float] = {}
     tolerance = float(cfg.get("tolerance", 1e-6))
-    max_iterations = int(cfg.get("max_iterations", 8))
-    if max_iterations < 1 or max_iterations > 100:
-        raise ValueError("multiphysics.max_iterations must be between 1 and 100")
+    max_iterations = bounded_int(cfg.get("max_iterations", 8),
+                                 name="multiphysics.max_iterations", minimum=1, maximum=100)
     last_results: dict[str, dict[str, Any]] = {}
     convergence: list[dict[str, Any]] = []
     converged = not couplings
