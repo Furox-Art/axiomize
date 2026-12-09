@@ -274,3 +274,22 @@ def test_compare_runs_records_real_parameter_difference_inside_root(tmp_path):
         {"before_dir": "first", "after_dir": "second"}, run_root=root,
     )
     assert report["differences"]["parameters"]["k"] == {"before": 0.5, "after": 0.8}
+
+
+def test_internal_tool_error_logs_type_without_leaking_message(monkeypatch, caplog):
+    import logging
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("secret-detail")
+
+    monkeypatch.setattr(mcp_server, "_call_tool", boom)
+    with caplog.at_level(logging.ERROR, logger="axiomize.server.mcp_server"):
+        result = mcp_server.handle_message({
+            "method": "tools/call", "id": 41,
+            "params": {"name": "axiomize.model_validate", "arguments": {}},
+        })
+        direct = mcp_server.call_tool("axiomize.model_validate", {})
+    assert result["error"] == {"code": -32000, "message": "internal tool error"}
+    assert direct == {"error": "internal tool error"}
+    assert caplog.text.count("RuntimeError") == 2
+    assert "secret-detail" not in caplog.text

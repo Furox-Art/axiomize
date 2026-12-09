@@ -1,8 +1,12 @@
 # Quickstart
 
-A five-minute path from install to a validated result. Every command below is
-executed by [`.github/scripts/readme_example_check.py`](https://github.com/Furox-Art/axiomize/blob/main/.github/scripts/readme_example_check.py)
-on every CI run, so this page cannot drift from real behavior without failing the build.
+A five-minute path from install to a validated result. The install,
+`capabilities` and `intake` commands in sections 1-2, and the worked-example
+output in section 3, are executed by
+[`.github/scripts/readme_example_check.py`](https://github.com/Furox-Art/axiomize/blob/main/.github/scripts/readme_example_check.py)
+on every CI run, so those steps cannot drift from real behavior without
+failing the build. Sections 4-6 are examples for you to run; the script does
+not execute them.
 
 ## 1. Install
 
@@ -19,7 +23,10 @@ axiomize capabilities
 ```
 
 Requires Python 3.11 or newer. Optional extras: `axiomize[full]` for PyMC/JAX
-Bayesian sampling, `axiomize[playground]` for the Gradio playground.
+Bayesian sampling. The `axiomize[playground]` extra installs dependencies
+only: `playground/app.py` is not in the wheel or the sdist, so it leaves you
+with nothing to run until you fetch the file from the repository (see
+"Install" in the README).
 
 ## 2. Clarify the idea before committing to numbers
 
@@ -119,6 +126,45 @@ one that agrees has at least earned the right to be debated on its assumptions.
 ## 5. Gate the expensive steps
 
 `--input-json` takes a JSON file holding the Model IR plus any per-action settings.
+Save the SIR model from `examples/quickstart_sir.py` as `request.json` (the
+`model_ir` key is what the model actions load):
+
+```json
+{
+  "model_ir": {
+    "schema_version": "1.0",
+    "name": "sir-outbreak",
+    "domain": "epidemiology",
+    "family": "ode",
+    "independent_variable": "t",
+    "independent_unit": "day",
+    "variables": [
+      {"name": "S", "unit": "person", "initial": 990.0, "bounds": [0.0, null]},
+      {"name": "I", "unit": "person", "initial": 10.0, "bounds": [0.0, null]}
+    ],
+    "parameters": [
+      {"name": "beta", "unit": "1/day", "value": 0.3, "bounds": [0.0, null]},
+      {"name": "gamma", "unit": "1/day", "value": 0.1, "bounds": [0.0, null]},
+      {"name": "N", "unit": "persons", "value": 1000.0}
+    ],
+    "equations": [
+      {"target": "S", "expression": "-beta*I*S/N", "kind": "derivative"},
+      {"target": "I", "expression": "beta*I*S/N - gamma*I", "kind": "derivative"}
+    ],
+    "constraints": [
+      {
+        "name": "cases_nonnegative",
+        "expression": "I",
+        "relation": "ge",
+        "threshold": 0.0,
+        "scientific_basis": "case counts cannot be negative"
+      }
+    ],
+    "assumptions": ["closed population of 1000", "homogeneous mixing"]
+  }
+}
+```
+
 `--approve-heavy` authorizes repeated refinement runs. Without it the study is refused
 rather than executed quietly:
 

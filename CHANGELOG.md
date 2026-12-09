@@ -141,7 +141,7 @@ Housekeeping release. Publishes the post-1.13.0 repository state (ruff and mypy
 toolchain bumps) to PyPI and npm: the 1.13.0 upload predates that commit, so both
 registries were one commit behind `main`. No behavioural change.
 
-## Unreleased
+## Unreleased at time of writing (2026-10-04)
 
 No version bump, no publish, no tag. The documentation-provenance entries at the bottom of this
 section were verified against the live `1.12.5` release on 2026-10-04 rather than assumed; the

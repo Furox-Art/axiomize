@@ -12,7 +12,8 @@
  *   3. the entry point exports a callable `runAxiomize`,
  *   4. the manifest stays in version lockstep with the Python distribution,
  *   5. both publish modes exist, OIDC is the default, and the token path
- *      omits `--provenance`.
+ *      omits `--provenance`,
+ *   6. the shim inherits the caller's working directory (no cwd override).
  */
 
 const assert = require('node:assert/strict');
@@ -162,6 +163,16 @@ function testEntrypointContract() {
   assert.equal(typeof entry.runAxiomize, 'function', 'index.js must export runAxiomize');
   assert.equal(entry.runAxiomize.length, 1, 'runAxiomize must accept an argv array');
   process.stdout.write('PASS runAxiomize export is callable\n');
+}
+
+function testShimInheritsCallerCwd() {
+  const source = fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8');
+  assert.doesNotMatch(
+    source,
+    /cwd\s*:/,
+    'index.js must not override cwd: relative argv paths resolve against the caller directory',
+  );
+  process.stdout.write('PASS shim inherits the caller working directory\n');
 }
 
 /**
@@ -357,6 +368,7 @@ const checks = [
   ['manifest paths', testManifestPaths],
   ['version lockstep', testVersionLockstep],
   ['entry point export', testEntrypointContract],
+  ['shim inherits caller cwd', testShimInheritsCallerCwd],
   ['publish modes', testPublishModes],
   ['publish uses the tested release tag', testPublishUsesTheTaggedRelease],
 ];

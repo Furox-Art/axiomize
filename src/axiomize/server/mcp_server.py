@@ -7,6 +7,7 @@ filesystem-facing run tools are confined beneath a caller-selected run root.
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,8 @@ from typing import Any
 from axiomize.json_safety import json_safe
 from axiomize.limits import MAX_MCP_MESSAGE_BYTES
 from axiomize.runs.state import RunState, resolve_run_directory
+
+logger = logging.getLogger(__name__)
 
 SERVER_NAME = "axiomize"
 API_VERSION = "v1"
@@ -218,7 +221,8 @@ def call_tool(name: str, arguments: dict[str, Any], *, run_root: str | Path = ".
         return {"error": str(exc)}
     except (ValueError, OSError) as exc:
         return {"error": str(exc)}
-    except Exception:
+    except Exception as exc:
+        logger.error("axiomize tool call failed (%s)", type(exc).__name__)
         return {"error": "internal tool error"}
 
 
@@ -248,7 +252,8 @@ def handle_message(message: dict[str, Any], *, run_root: str | Path = ".") -> di
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32601, "message": str(exc)}}
         except (ValueError, OSError) as exc:
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": str(exc)}}
-        except Exception:
+        except Exception as exc:
+            logger.error("axiomize tool call failed (%s)", type(exc).__name__)
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32000, "message": "internal tool error"}}
         safe = json_safe(result)
         return {"jsonrpc": "2.0", "id": msg_id, "result": {

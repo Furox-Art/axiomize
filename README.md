@@ -57,6 +57,10 @@ need the engine to make scientific claims for you without a human in the loop.
 pip install axiomize
 ```
 
+Requires Python 3.11 or newer. The npm wrapper (`npx axiomize`) and the MCP
+server (`uvx axiomize mcp`, see `server.json`) run on this same Python
+install; neither is a standalone binary.
+
 Optional extras: `pip install "axiomize[full]"` for PyMC/JAX Bayesian sampling.
 
 The `playground` extra installs `gradio` and `pandas` but ships no UI: `playground/app.py` is
@@ -306,7 +310,7 @@ is repeated at the top of this README for clients that scrape it.
 - Converts written reports to LaTeX via `axiomize-to-latex`, which is a separate path
 - Keeps an integrity-checked run ledger, so a stored result can be verified before use
 
-### Evidence input validation (unreleased source-tree changes)
+### Evidence input validation
 
 `Falsifier` requires direction exactly `above` or `below`, a finite threshold, and
 finite observed values; invalid inputs raise `ValueError` (MCP: invalid params,

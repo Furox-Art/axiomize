@@ -22,7 +22,8 @@ function resolvePython() {
 function runAxiomize(args) {
   const proc = spawn(resolvePython(), ['-m', CLI_MODULE, ...args], {
     stdio: 'inherit',
-    cwd: __dirname,
+    // No cwd override: relative argv paths must resolve against the
+    // caller's working directory, not this package directory.
     // argv is forwarded as an array, so no shell is involved. State it anyway:
     // this file forwards attacker-influenced argv in a published package, and
     // an explicit `shell: false` keeps it that way under any future edit.

@@ -113,12 +113,12 @@ Fit each plausible candidate rather than fitting only the favorite model. Use ap
 
 - NumPy / SciPy for numerical work;
 - statsmodels for statistical models;
-- scikit-learn when its model family is appropriate;
+- scikit-learn when available and its model family is appropriate;
 - SymPy for symbolic checks;
 - cvxpy / CasADi for optimization;
 - NetworkX for graph models;
 - control for control systems;
-- Z3 / Lean for logic or formal claims when applicable;
+- Z3 when available, Lean when a Lean toolchain is installed, for logic or formal claims when applicable;
 - PyMC/JAX when strong Bayesian/automatic-differentiation work is justified and available.
 
 Never trust a solver's `success=True` by itself. Check conservation laws, residuals, dimensions, bounds, stability/convergence and domain constraints as applicable.
