@@ -444,7 +444,7 @@ def test_bayesian_validation_branches() -> None:
                 "observations": [1.0, 2.0], "mean_expression": "a", "sigma": "nope",
             }},
         }))
-    with pytest.raises(ValueError, match="draws must be in"):
+    with pytest.raises(ValueError, match="bayesian draws must be between"):
         _run(afe._infer_bayesian, ModelIR.from_dict({
             **model.to_dict(),
             "metadata": {"bayesian": {"observations": [1.0, 2.0], "mean_expression": "a", "draws": 10}},
