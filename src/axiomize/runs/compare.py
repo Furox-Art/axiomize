@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from axiomize.limits import MAX_RUN_JSON_BYTES
 from axiomize.runs.state import RunState
 
 
@@ -23,7 +24,15 @@ def _load_manifest(run_dir: str | Path) -> dict[str, Any]:
     path = Path(run_dir) / "manifest.json"
     if not path.is_file():
         return {}
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    with path.open("rb") as handle:
+        raw = handle.read(MAX_RUN_JSON_BYTES + 1)
+    if len(raw) > MAX_RUN_JSON_BYTES:
+        raise ValueError(
+            f"manifest exceeds hard size limit of {MAX_RUN_JSON_BYTES} bytes")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except RecursionError as exc:
+        raise ValueError("invalid manifest JSON: nesting too deep") from exc
     return payload if isinstance(payload, dict) else {}
 
 

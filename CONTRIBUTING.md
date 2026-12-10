@@ -59,8 +59,12 @@ Every new model mode must print sanity checks and exit non-zero when they fail. 
 
 ## Local checks
 
-Run what CI runs before opening a PR. All of these are the same commands the workflows
-execute, so a green local run predicts a green CI run.
+Run what CI runs before opening a PR. The commands below are the local subset of
+the CI gates; CI additionally enforces the security contract and provenance
+checks, pip-audit, the npm contract tests and tarball checks, the
+coverage/no-skips ratchet, the import contract, and exact-wheel installed
+smokes, so a green local run is necessary but not sufficient to predict a
+green CI run.
 
 ```bash
 pip install -r requirements-test.txt
@@ -71,6 +75,7 @@ python skills/axiomize/tools/check_skill.py         # skill frontmatter, links, 
 python .github/scripts/check_release_contract.py    # version lockstep
 python .github/scripts/readme_example_check.py      # README/docs claims match real output
 python .github/scripts/stage_docs.py                # stage skill pages into docs/
+pip install mkdocs-material                         # docs tooling (CI installs it too)
 python -m mkdocs build --strict                     # docs build, warnings are failures
 ```
 
@@ -81,12 +86,21 @@ must stay green; it is the mechanism that keeps documentation from drifting from
 ## Adding documentation or changing public surfaces
 
 - Docs live in `docs/` and build with `mkdocs build --strict`; a broken link fails the build.
-- Pages named in `mkdocs.yml` nav must exist under `docs/`. Four of them (`rigor.md`,
-  `archetypes.md`, `adaptive-workflow.md`, `skill.md`) are generated from `skills/axiomize/`
+- Pages named in `mkdocs.yml` nav must exist under `docs/`. Five of them (`rigor.md`,
+  `archetypes.md`, `adaptive-workflow.md`, `skill.md`, `examples.md`) are generated from `skills/axiomize/`
   by `stage_docs.py` and are git-ignored: edit the source under `skills/axiomize/`, never the
   generated page.
 - A new console entry point belongs in `[project.scripts]` in `pyproject.toml` and needs a
   matching smoke assertion in `.github/scripts/cli_release_smoke.py`.
+
+## Releasing
+
+The release is trigger-file driven on `main`: bump every version surface with
+`python .github/scripts/version_lockstep.py --bump X.Y.Z`, keep the release
+contract green (`python .github/scripts/check_release_contract.py`), and
+follow the maintainer checklist in `docs/documentation.md`. The workflow
+creates the `v<version>` tag; npm publishes only after the PyPI release
+succeeds.
 
 ## Submitting
 

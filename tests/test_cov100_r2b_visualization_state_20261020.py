@@ -146,15 +146,11 @@ def test_chart_bridge_enforces_manifest_size_before_parsing(tmp_path: Path, monk
 
 def test_chart_bridge_enforces_manifest_read_size(tmp_path: Path, monkeypatch) -> None:
     _saved_run(tmp_path, sensitivity_results={"beta": 0.1})
-    real_read_bytes = Path.read_bytes
+    # The manifest read is bounded at the open() call itself (a stat-first
+    # check is bypassable by special files), so exercise it with a real
+    # oversized manifest file rather than a read_bytes stub.
     oversized = b"x" * (mcp_charts.MAX_RUN_JSON_BYTES + 1)
-
-    def _read(self: Path) -> bytes:
-        if self.name == "manifest.json":
-            return oversized
-        return real_read_bytes(self)
-
-    monkeypatch.setattr(Path, "read_bytes", _read)
+    (tmp_path / "case" / "manifest.json").write_bytes(oversized)
     with pytest.raises(ValueError, match="size limit"):
         mcp_charts.visualize_recorded_run(tmp_path, "case")
 

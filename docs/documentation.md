@@ -109,7 +109,10 @@ At the time of writing (2026-12-09), PyPI and npm both serve **1.15.1**.
 ## Supply-chain attestations: what exists and what does not
 
 Do not write "published with provenance" without checking which registry you mean, and check the
-version as well as the registry. State at `1.14.2`:
+version as well as the registry. The table below was recorded at `1.14.2`
+(npm `1.14.1` was the previous latest at the time; `1.15.0` and `1.15.1`
+have since been published, so treat the `1.14.1` row as that snapshot's
+previous-latest note, not the current one):
 
 | Registry | Mechanism | Endpoint | State |
 |---|---|---|---|
@@ -121,7 +124,7 @@ Both registries attest `1.14.2`, and the version matters. Both PyPI files serve 
 `https://docs.pypi.org/attestations/publish/v1`, one transparency-log entry each, and the attested
 subject digest equals the digest of the file a consumer downloads. The npm tarball serves SLSA
 provenance naming `Furox-Art/axiomize` and `.github/workflows/npm-publish.yml`, and its attested
-subject digest equals `dist.integrity`. npm `1.14.1`, the previous latest, is digest-verifiable
+subject digest equals `dist.integrity`. npm `1.14.1` is digest-verifiable
 only.
 
 ### Reading a 404 correctly

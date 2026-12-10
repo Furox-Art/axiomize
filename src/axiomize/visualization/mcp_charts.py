@@ -68,14 +68,15 @@ def visualize_recorded_run(
 
     run = RunState.load_under_root(run_root, run_dir)
     manifest_path = directory / "manifest.json"
-    if manifest_path.stat().st_size > MAX_RUN_JSON_BYTES:
-        raise ValueError("manifest.json exceeds the run-state size limit")
-    raw_manifest = manifest_path.read_bytes()
+    # Bounded read first: a stat-first check is bypassed by special
+    # files such as /dev/zero (reported size 0).
+    with manifest_path.open("rb") as handle:
+        raw_manifest = handle.read(MAX_RUN_JSON_BYTES + 1)
     if len(raw_manifest) > MAX_RUN_JSON_BYTES:
         raise ValueError("manifest.json exceeds the run-state size limit")
     try:
         manifest = json.loads(raw_manifest.decode("utf-8"))
-    except (UnicodeError, json.JSONDecodeError) as exc:
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("manifest.json is not valid UTF-8 JSON") from exc
     if not isinstance(manifest, dict):
         raise ValueError("manifest.json must be an object")

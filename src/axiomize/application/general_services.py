@@ -151,19 +151,20 @@ def model_simulate_service(payload: dict[str, Any]) -> dict[str, Any]:
         return {"status": "FAIL", "stage": "pre_validation", "validation": pre_validation,
                 "model_ir": model.to_dict(),
                 "provenance": provenance_snapshot(model, seed=payload.get("seed"), data_hash=payload.get("data_hash"))}
+    seed = bounded_int(payload.get("seed", 0), name="seed", minimum=0, maximum=2**63 - 1)
     result = simulate_model(
         model,
         t_span=_span(payload),
         points=_points(payload),
         parameter_overrides=payload.get("parameter_overrides"),
-        seed=int(payload.get("seed", 0)),
+        seed=seed,
         approve_heavy=bool(payload.get("approve_heavy", False)),
     )
     if isinstance(result.get("validation"), dict):
         result["validation"] = merge_dimension_checks(result["validation"], model)
         if result["validation"]["status"] == "FAIL":
             result["status"] = "FAIL"
-    result["provenance"] = provenance_snapshot(model, seed=int(payload.get("seed", 0)), data_hash=payload.get("data_hash"))
+    result["provenance"] = provenance_snapshot(model, seed=seed, data_hash=payload.get("data_hash"))
     return result
 
 

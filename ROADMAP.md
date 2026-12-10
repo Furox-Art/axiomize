@@ -1,6 +1,7 @@
 # Roadmap
 
 Axiomize has moved from a prompt/skill-only project into a versioned scientific engine. This roadmap records shipped engine milestones and the remaining evidence/maturity work; it is not a list of promises that unimplemented features already exist.
+Shipped work after 1.12.0 is recorded in `CHANGELOG.md`.
 
 ## Shipped foundation — 1.0–1.7
 

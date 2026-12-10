@@ -224,9 +224,21 @@ def falsify_service(payload: dict[str, Any]) -> dict[str, Any]:
     raw = payload.get("falsifiers", [])
     if not isinstance(raw, list) or len(raw) > 10_000:
         raise ValueError("falsifiers must be an array with at most 10000 entries")
-    falsifiers = [Falsifier(name=f["name"], observable=f["observable"], threshold=_finite(f["threshold"], name="threshold"),
-                            direction=f.get("direction", "above")) for f in raw]
-    result = evaluate_falsifiers(falsifiers, dict(payload.get("observations", {})))
+    parsed: list[Falsifier] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise ValueError("falsifiers entries must be objects")
+        missing = {"name", "observable", "threshold"} - set(entry)
+        if missing:
+            raise ValueError(f"falsifiers entry missing required field(s): {sorted(missing)}")
+        parsed.append(Falsifier(
+            name=entry["name"], observable=entry["observable"],
+            threshold=_finite(entry["threshold"], name="threshold"),
+            direction=entry.get("direction", "above")))
+    observations = payload.get("observations", {})
+    if not isinstance(observations, dict):
+        raise ValueError("observations must be an object")
+    result = evaluate_falsifiers(parsed, dict(observations))
     return {"results": result["results"], "model_status": result["model_status"].value, "untested": result["untested"]}
 
 

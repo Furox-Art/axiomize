@@ -2,6 +2,23 @@
 
 All notable changes to Axiomize are documented here. Axiomize follows semantic versioning; release claims are tied to exact-wheel CI/release evidence.
 
+## Unreleased
+
+### Fixed
+
+- Malformed typed fields (non-numeric inputs, bad seeds, misshapen
+  falsifier/observation payloads) now fail as invalid params (REST 400 /
+  MCP -32602) instead of escaping as internal TypeError/IndexError faults.
+- Deeply nested JSON is a parse error at every transport instead of
+  killing the stdio server or dropping the REST connection.
+- The `axiomize` CLI entry point reports clean errors (exit 2) instead of
+  tracebacks, creates `--json` parent directories, and serializes
+  non-finite values via `json_safe` like the MCP surface.
+- Run save validates both payloads and target paths before writing, so a
+  failed save cannot destroy a previously valid run; bundle import
+  extracts into staging first, so a corrupt member leaves no partial
+  destination behind.
+
 ## [1.15.1] - 2026-12-05
 
 ### Changed
@@ -792,3 +809,15 @@ First tagged release: multi-perspective modeling workflow, rigor ladder, standar
 [1.2.0]: https://github.com/Furox-Art/axiomize/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Furox-Art/axiomize/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Furox-Art/axiomize/releases/tag/v1.0.0
+[Unreleased]: https://github.com/Furox-Art/axiomize/compare/v1.15.1...HEAD
+[1.15.1]: https://github.com/Furox-Art/axiomize/compare/v1.15.0...v1.15.1
+[1.15.0]: https://github.com/Furox-Art/axiomize/compare/v1.14.3...v1.15.0
+[1.14.3]: https://github.com/Furox-Art/axiomize/compare/v1.14.2...v1.14.3
+[1.14.2]: https://github.com/Furox-Art/axiomize/compare/v1.14.1...v1.14.2
+[1.14.1]: https://github.com/Furox-Art/axiomize/compare/v1.14.0...v1.14.1
+[1.14.0]: https://github.com/Furox-Art/axiomize/compare/v1.13.1...v1.14.0
+[1.13.1]: https://github.com/Furox-Art/axiomize/compare/v1.13.0...v1.13.1
+[1.13.0]: https://github.com/Furox-Art/axiomize/compare/v1.12.2...v1.13.0
+[1.12.5]: https://github.com/Furox-Art/axiomize/compare/v1.12.4...v1.12.5
+[1.12.4]: https://github.com/Furox-Art/axiomize/compare/v1.12.3...v1.12.4
+[1.12.3]: https://github.com/Furox-Art/axiomize/compare/v1.12.2...v1.12.3

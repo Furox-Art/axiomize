@@ -41,7 +41,7 @@ on which surface you call.
 - Scientific constraints as named, justified checks with a scientific basis
 - Numerical verification that separates discretization error from stochastic variability
 - Model-family comparison with recorded reasoning for the choice
-- Portable export: Model IR JSON, Python, YAML, notebooks, SBML, CellML, Modelica, GraphML
+- Portable export: Model IR JSON, Python, YAML, notebooks, SBML, CellML, Modelica, GraphML, causal DOT, portable bundle
 - An integrity-checked run ledger for stored results
 
 ## What it does not do

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import shutil
 import tarfile
+import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -149,12 +150,35 @@ def import_run(bundle_path: str | Path, dest_dir: str | Path) -> Path:
     dest_root = dest.resolve()
 
     suffixes = [suffix.lower() for suffix in bundle.suffixes]
+    # Pre-check against the REAL destination: a pre-existing symlink
+    # component inside dest must reject here, because the staging merge
+    # below would otherwise follow it outside dest_root.
     if ".zip" in suffixes:
-        _import_zip(bundle, dest_root)
+        with zipfile.ZipFile(bundle) as archive:
+            member_names = [i.filename for i in archive.infolist() if not i.is_dir()]
     elif suffixes and suffixes[-1] in {".tar", ".gz", ".tgz", ".bz2", ".tbz", ".xz", ".txz"}:
-        _import_tar(bundle, dest_root)
+        with tarfile.open(bundle) as archive:
+            member_names = [m.name for m in archive.getmembers() if m.isfile()]
     else:
-        raise ValueError(
-            f"unsupported bundle format for {bundle.name!r}; expected .zip, .tar or a compressed tar"
-        )
+        member_names = []
+    for member_name in member_names:
+        relative = _safe_member_name(member_name)
+        if not (dest / Path(*relative.parts)).resolve().is_relative_to(dest_root):
+            raise _reject("resolves outside the destination directory", member_name)
+    # Extract into a fresh staging directory first: a corrupt member
+    # (CRC/truncation) mid-copy then leaves the destination untouched
+    # instead of half-extracted, and no pre-existing symlink inside the
+    # destination can redirect a write.
+    with tempfile.TemporaryDirectory(
+            prefix=".bundle-staging-", dir=str(dest.parent)) as staging:
+        staging_root = Path(staging).resolve()
+        if ".zip" in suffixes:
+            _import_zip(bundle, staging_root)
+        elif suffixes and suffixes[-1] in {".tar", ".gz", ".tgz", ".bz2", ".tbz", ".xz", ".txz"}:
+            _import_tar(bundle, staging_root)
+        else:
+            raise ValueError(
+                f"unsupported bundle format for {bundle.name!r}; expected .zip, .tar or a compressed tar"
+            )
+        shutil.copytree(staging_root, dest_root, dirs_exist_ok=True)
     return dest

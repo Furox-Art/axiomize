@@ -69,13 +69,14 @@ def model_uncertainty_service(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("quantiles must be strictly increasing values in [0, 1]")
     points = bounded_int(payload.get("points", 200), name="points", minimum=2, maximum=MAX_POINTS)
     samples = bounded_int(payload.get("samples", 200), name="samples", minimum=1, maximum=MAX_SAMPLES)
+    seed = bounded_int(payload.get("seed", 0), name="seed", minimum=0, maximum=2**63 - 1)
     out = propagate_parameter_uncertainty(
         model, t_span=_span(payload), parameter_uncertainty=uncertainty, points=points, samples=samples,
-        seed=int(payload.get("seed", 0)), quantiles=quantiles,
+        seed=seed, quantiles=quantiles,
         approve_heavy=bool(payload.get("approve_heavy", False)),
     )
     out["validation"] = validation
-    out["provenance"] = provenance_snapshot(model, seed=int(payload.get("seed", 0)), data_hash=payload.get("data_hash"))
+    out["provenance"] = provenance_snapshot(model, seed=seed, data_hash=payload.get("data_hash"))
     return out
 
 
@@ -112,11 +113,12 @@ def model_numerical_verification_service(payload: dict[str, Any]) -> dict[str, A
     tolerance = _finite(payload.get("tolerance", 1e-3), name="tolerance")
     if tolerance <= 0:
         raise ValueError("tolerance must be positive")
+    seed = bounded_int(payload.get("seed", 0), name="seed", minimum=0, maximum=2**63 - 1)
     out = numerical_refinement(model, t_span=_span(payload), points=points,
-                               parameter_overrides=payload.get("parameter_overrides"), seed=int(payload.get("seed", 0)),
+                               parameter_overrides=payload.get("parameter_overrides"), seed=seed,
                                tolerance=tolerance, approve_heavy=bool(payload.get("approve_heavy", False)))
     out["validation"] = validation
-    out["provenance"] = provenance_snapshot(model, seed=int(payload.get("seed", 0)), data_hash=payload.get("data_hash"))
+    out["provenance"] = provenance_snapshot(model, seed=seed, data_hash=payload.get("data_hash"))
     return out
 
 

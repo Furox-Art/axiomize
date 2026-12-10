@@ -40,7 +40,7 @@ def load_cases(path):
     text = _bounded_text(path, MAX_BENCHMARK_BYTES, "benchmark dataset")
     try:
         data = json.loads(text)
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, RecursionError) as exc:
         raise SystemExit(f"benchmark dataset is invalid JSON: {exc}") from exc
     if not isinstance(data, dict) or not isinstance(data.get("cases"), list):
         raise SystemExit("benchmark dataset must contain a cases array")

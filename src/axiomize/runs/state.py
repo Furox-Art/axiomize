@@ -21,21 +21,25 @@ from pathlib import Path
 from typing import Any
 
 import axiomize
+from axiomize.json_safety import json_safe
 from axiomize.limits import MAX_RUN_JSON_BYTES, bounded_int
 
 RUN_FORMAT_VERSION = 1
 
 
 def _read_json_bounded(path: Path, *, maximum: int = MAX_RUN_JSON_BYTES) -> dict[str, Any]:
+    # Read at most maximum+1 bytes first: a stat-first check is bypassed
+    # by special files (e.g. /dev/zero reports size 0) and symlink swaps.
     try:
-        size = path.stat().st_size
+        with path.open("rb") as handle:
+            raw = handle.read(maximum + 1)
     except OSError as exc:
         raise ValueError(f"cannot read run-state file {path.name!r}: {exc}") from exc
-    if size < 0 or size > maximum:
+    if len(raw) > maximum:
         raise ValueError(f"{path.name} exceeds hard size limit of {maximum} bytes")
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"invalid run-state JSON in {path.name!r}: {exc}") from exc
     if not isinstance(payload, dict):
         raise ValueError(f"{path.name} must contain a JSON object")
@@ -160,7 +164,7 @@ class RunState:
         return versions
 
     def _run_text(self) -> str:
-        return json.dumps(asdict(self), indent=2, default=str, sort_keys=True)
+        return json.dumps(json_safe(asdict(self)), indent=2, default=str, sort_keys=True)
 
     def manifest(self, *, run_sha256: str | None = None) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -179,10 +183,17 @@ class RunState:
 
     def save(self, run_dir: str | Path) -> Path:
         directory = Path(run_dir)
-        directory.mkdir(parents=True, exist_ok=True)
+        # Serialize everything before touching the directory, and refuse
+        # up front if a target path is a directory: a failure partway
+        # through the pair must not destroy a previously valid run.
         run_text = self._run_text()
         run_sha256 = hashlib.sha256(run_text.encode("utf-8")).hexdigest()
-        manifest_text = json.dumps(self.manifest(run_sha256=run_sha256), indent=2, default=str, sort_keys=True)
+        manifest_text = json.dumps(
+            json_safe(self.manifest(run_sha256=run_sha256)),
+            indent=2, default=str, sort_keys=True)
+        for name in ("run.json", "manifest.json"):
+            if (directory / name).is_dir():
+                raise ValueError(f"{name} is a directory; refusing to overwrite run")
         # Each file is atomic. Write run first and manifest last so a manifest
         # never advertises a run payload that was not fully persisted.
         _atomic_write_text(directory / "run.json", run_text)

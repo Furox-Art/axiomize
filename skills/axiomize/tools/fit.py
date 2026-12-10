@@ -253,7 +253,13 @@ def maybe_plot(args, t, y, result, *, announce=True):
     ax.set_ylabel("count")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(args.plot, dpi=130)
+    try:
+        fig.savefig(args.plot, dpi=130)
+    except OSError as exc:
+        plt.close(fig)
+        if announce:
+            print(f"plot skipped: {exc}")
+        return None
     plt.close(fig)
     if announce:
         print(f"plot saved -> {args.plot}")

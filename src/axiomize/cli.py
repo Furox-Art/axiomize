@@ -15,13 +15,15 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from axiomize.json_safety import json_safe
 from axiomize.limits import MAX_ARRAY_ITEMS, MAX_RUN_JSON_BYTES
 
 
 def _dump(payload: dict, path: str | None) -> int:
-    text = json.dumps(payload, indent=2, default=str, allow_nan=False)
+    text = json.dumps(json_safe(payload), indent=2, default=str, allow_nan=False)
     if path:
         target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
         print(f"wrote {path}")
     else:
@@ -33,9 +35,16 @@ def _load_object(path: str | None) -> dict[str, Any]:
     if not path:
         return {}
     source = Path(path)
-    if source.stat().st_size > MAX_RUN_JSON_BYTES:
+    # Bounded read first: stat-first checks are bypassed by special
+    # files such as /dev/zero (reported size 0) and by symlink swaps.
+    with source.open("rb") as handle:
+        raw = handle.read(MAX_RUN_JSON_BYTES + 1)
+    if len(raw) > MAX_RUN_JSON_BYTES:
         raise ValueError(f"{path} exceeds hard JSON input limit of {MAX_RUN_JSON_BYTES} bytes")
-    payload = json.loads(source.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except RecursionError as exc:
+        raise ValueError(f"{path}: invalid JSON: nesting too deep") from exc
     if not isinstance(payload, dict):
         raise ValueError(f"{path} must contain a JSON object")
     return payload
@@ -332,7 +341,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return int(args.func(args))
+    try:
+        return int(args.func(args))
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

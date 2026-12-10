@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from axiomize.dimensional_engine import merge_dimension_checks
@@ -13,6 +14,15 @@ from axiomize.surrogate import (
     fit_polynomial_surrogate,
     generate_and_fit_surrogate,
 )
+
+
+def _finite_number(value: Any, *, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number")
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be a finite number")
+    return number
 
 
 def _mode(payload: dict[str, Any]) -> str:
@@ -51,16 +61,16 @@ def model_surrogate_service(payload: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("evaluate mode requires surrogate and inputs objects")
         return evaluate_surrogate(
             surrogate,
-            inputs={str(k): float(v) for k, v in inputs.items()},
+            inputs={str(k): _finite_number(v, name=f"inputs.{k}") for k, v in inputs.items()},
             allow_extrapolation=bool(payload.get("allow_extrapolation", False)),
             allow_unvalidated=bool(payload.get("allow_unvalidated", False)),
         )
 
     degree = bounded_int(payload.get("degree", 2), name="degree", minimum=1, maximum=3)
-    holdout_fraction = float(payload.get("holdout_fraction", 0.2))
+    holdout_fraction = _finite_number(payload.get("holdout_fraction", 0.2), name="holdout_fraction")
     seed = bounded_int(payload.get("seed", 0), name="seed", minimum=0, maximum=2**63 - 1)
-    minimum_r2 = float(payload.get("minimum_r2", 0.95))
-    maximum_nrmse = float(payload.get("maximum_nrmse", 0.10))
+    minimum_r2 = _finite_number(payload.get("minimum_r2", 0.95), name="minimum_r2")
+    maximum_nrmse = _finite_number(payload.get("maximum_nrmse", 0.10), name="maximum_nrmse")
 
     if mode == "fit":
         training = payload.get("training_data")
@@ -74,7 +84,7 @@ def model_surrogate_service(payload: dict[str, Any]) -> dict[str, Any]:
             inputs=inputs,
             outputs=outputs,
             degree=degree,
-            ridge=float(payload.get("ridge", 1e-10)),
+            ridge=_finite_number(payload.get("ridge", 1e-10), name="ridge"),
             holdout_fraction=holdout_fraction,
             seed=seed,
             minimum_r2=minimum_r2,
@@ -100,7 +110,7 @@ def model_surrogate_service(payload: dict[str, Any]) -> dict[str, Any]:
         model,
         parameter_ranges=ranges,
         output_specs=payload.get("output_specs"),
-        t_span=(float(span[0]), float(span[1])),
+        t_span=(_finite_number(span[0], name="t_span[0]"), _finite_number(span[1], name="t_span[1]")),
         points=bounded_int(payload.get("points", 100), name="points", minimum=1, maximum=MAX_POINTS),
         samples=bounded_int(payload.get("samples", 32), name="samples", minimum=1, maximum=MAX_SAMPLES),
         degree=degree,

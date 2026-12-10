@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -190,9 +191,19 @@ def _call_tool(name: str, arguments: dict[str, Any], *, run_root: str | Path = "
     if name == "axiomize.fit_model":
         if arguments.get("model", "logistic") == "sir" and "N" in arguments:
             import numpy as np
+
             from axiomize.fitting.estimator import fit_sir_curve
-            t = np.asarray(arguments["t"], dtype=float); y = np.asarray(arguments["y"], dtype=float)
-            return fit_sir_curve(t, y, float(arguments["N"]), float(arguments.get("I0", y[0]))).to_dict()
+            t = np.asarray(arguments.get("t", []), dtype=float); y = np.asarray(arguments.get("y", []), dtype=float)
+            if t.size == 0 or y.size == 0:
+                raise ValueError("t and y must be non-empty arrays")
+            try:
+                n_value = float(arguments["N"])
+                i0_value = float(arguments["I0"]) if "I0" in arguments else float(y[0])
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("N and I0 must be numeric") from exc
+            if not (math.isfinite(n_value) and math.isfinite(i0_value)):
+                raise ValueError("N and I0 must be finite")
+            return fit_sir_curve(t, y, n_value, i0_value).to_dict()
         return services.fit_logistic_service(arguments)
     if name == "axiomize.cross_validate": return services.solve_sir_service(arguments)["cross_validation"]
     if name == "axiomize.sensitivity_analysis": return services.sensitivity_service(arguments)
@@ -282,7 +293,7 @@ def serve_stdio(*, run_root: str | Path = ".") -> None:
             try:
                 message = json.loads(raw.decode("utf-8"))
                 response = handle_message(message, run_root=root)
-            except (UnicodeError, json.JSONDecodeError):
+            except (UnicodeError, json.JSONDecodeError, RecursionError):
                 response = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
         sys.stdout.write(json.dumps(json_safe(response), allow_nan=False, separators=(",", ":")) + "\n")
         sys.stdout.flush()

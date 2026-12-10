@@ -57,7 +57,8 @@ need the engine to make scientific claims for you without a human in the loop.
 pip install axiomize
 ```
 
-Requires Python 3.11 or newer. The npm wrapper (`npx axiomize`) and the MCP
+Requires Python 3.11 or newer; the npm wrapper additionally requires Node.js >=18.
+The npm wrapper (`npx axiomize`) and the MCP
 server (`uvx axiomize mcp`, see `server.json`) run on this same Python
 install; neither is a standalone binary.
 
@@ -130,7 +131,8 @@ checks: PASS (25 of them)
 
 ## CLI in five minutes
 
-Every command prints JSON you can pipe.
+Most commands print JSON you can pipe (`axiomize tools` prints a plain-text
+table and `serve` prints a banner instead).
 
 ```bash
 # What is actually installed, and is it usable? Backends report honestly.
@@ -177,7 +179,8 @@ Step-by-step versions of all of this, with the request files, are in
 
 ## Surface map
 
-The engine is 44 importable names (22 modules plus 22 subpackages) behind four interfaces. This README names the whole CLI and
+The engine is 44 importable names (22 modules plus 22 subpackages) behind three
+transports (CLI, MCP, REST) plus the Python library interface. This README names the whole CLI and
 the shape of the two servers; the per-module detail belongs in
 [docs/integrations.md](docs/integrations.md).
 
@@ -225,7 +228,8 @@ surrounding workflow. Enumerate them rather than trusting a list:
 axiomize mcp        # stdio transport; send tools/list over stdin
 ```
 
-The REST server serves **30 route handlers** (26 POST, plus GET `/tools`, `/capabilities`,
+The REST server serves **30 handler branches covering 31 routes** (27 POST paths —
+`/solve` and `/simulate` share one branch — plus GET `/tools`, `/capabilities`,
 `/workflow-policy` and `/runs/{id}`) under a `/v1` prefix, on loopback by default:
 
 ```bash
@@ -245,10 +249,10 @@ field. What actually returns `PASS` for a given model:
 |---|---|---|
 | `json` | yes | Canonical Model IR, sorted keys |
 | `python` | yes | Rerunnable script that re-imports the IR |
-| `yaml` | yes | Needs PyYAML; otherwise `TOOL_UNAVAILABLE` |
+| `yaml` | conditional | Returns the YAML document without a status field; `TOOL_UNAVAILABLE` only in no-deps installs (PyYAML is a core dependency) |
 | `ipynb` | yes | nbformat 4 notebook |
-| `sbml-l3v2` | yes | SBML Level 3 Version 2 Core |
-| `modelica` | yes | Modelica 3.6 text |
+| `sbml-l3v2` | conditional | SBML Level 3 Version 2 Core for ODE/algebraic models; otherwise `ADAPTER_REQUIRED` |
+| `modelica` | conditional | Modelica 3.6 text for ODE/DAE/algebraic models with concrete parameters; otherwise `ADAPTER_REQUIRED` |
 | `portable-bundle` | yes | `axiomize.portable-bundle.v1` with a SHA-256 over canonical IR |
 | `graphml` | conditional | Needs `family: network` IR with `metadata.network` |
 | `causal-dot` | conditional | Needs `family: causal` IR with identification metadata |
@@ -399,6 +403,10 @@ Part of the Furox scientific-computing portfolio: independently versioned projec
 - [literature-evidence-mcp](https://github.com/Furox-Art/literature-evidence-mcp) — literature MCP server with a hash-chained evidence ledger.
 - [repocraft](https://github.com/Furox-Art/deterministic-recipe-scaffolder) — byte-deterministic project scaffolding.
 
+## Citation
+
+If you use this software, please cite it using [CITATION.cff](CITATION.cff).
+
 ## License
 
-MIT. Use it, break it, fix it.
+MIT — see [LICENSE](LICENSE). Use it, break it, fix it.

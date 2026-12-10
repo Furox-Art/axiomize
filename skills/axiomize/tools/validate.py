@@ -412,7 +412,7 @@ def main():
     code = 2
     try:
         code = MODELS[args.model](args)
-    except (ValueError, RuntimeError, OverflowError) as exc:
+    except (ValueError, RuntimeError, OverflowError, OSError) as exc:
         p.error(str(exc))
     raise SystemExit(code)
 

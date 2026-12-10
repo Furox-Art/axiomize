@@ -33,8 +33,10 @@ Code:
 - [ ] New console entry points are declared in `[project.scripts]` and asserted in
       `.github/scripts/cli_release_smoke.py`
 - [ ] Tool changes still exit non-zero on failure; default runtime under 60s
-- [ ] Version bump plus `CHANGELOG.md`, `CITATION.cff` and `.github/pypi-release-trigger` are in
-      lockstep (`python .github/scripts/check_release_contract.py`)
+- [ ] Version bump plus `CHANGELOG.md`, `CITATION.cff`, `package.json`,
+      `package-lock.json`, `server.json`, `codemeta.json`, `README.md`, `SECURITY.md`
+      and `.github/pypi-release-trigger` are in lockstep
+      (`python .github/scripts/check_release_contract.py`)
 
 House style:
 

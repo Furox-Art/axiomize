@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
+from axiomize.json_safety import json_safe
 from axiomize.limits import MAX_JSON_BYTES
 from axiomize.runs.state import RunState, resolve_run_directory
 
@@ -51,7 +52,7 @@ def _read_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
         raise ValueError("request body ended before Content-Length bytes were received")
     try:
         payload = json.loads(raw.decode("utf-8"))
-    except (UnicodeError, json.JSONDecodeError) as exc:
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"invalid JSON request body: {exc}") from exc
     if not isinstance(payload, dict):
         raise ValueError("request body must be a JSON object")
@@ -59,7 +60,7 @@ def _read_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
 
 
 def _send(handler: BaseHTTPRequestHandler, code: int, payload: Any) -> None:
-    body = json.dumps(payload, default=str, allow_nan=False).encode("utf-8")
+    body = json.dumps(json_safe(payload), default=str, allow_nan=False).encode("utf-8")
     handler.send_response(code)
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(body)))

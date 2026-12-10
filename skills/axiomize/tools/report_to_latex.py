@@ -349,12 +349,28 @@ def main():
     if not args.input or not args.output:
         parser.error("--input and --output are required unless --selftest")
     src = Path(args.input)
-    if src.stat().st_size > MAX_MARKDOWN_BYTES:
-        raise ValueError(f"markdown input exceeds hard limit of {MAX_MARKDOWN_BYTES} bytes")
-    tex = convert(src.read_text(encoding="utf-8"))
+    try:
+        with src.open("rb") as handle:
+            raw = handle.read(MAX_MARKDOWN_BYTES + 1)
+    except OSError as exc:
+        print(f"error: cannot read markdown input: {exc}", file=sys.stderr)
+        return 2
+    if len(raw) > MAX_MARKDOWN_BYTES:
+        print(f"error: markdown input exceeds hard limit of {MAX_MARKDOWN_BYTES} bytes",
+              file=sys.stderr)
+        return 2
+    try:
+        tex = convert(raw.decode("utf-8"))
+    except UnicodeError as exc:
+        print(f"error: markdown input is not valid UTF-8: {exc}", file=sys.stderr)
+        return 2
     dst = Path(args.output)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(tex, encoding="utf-8")
+    try:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(tex, encoding="utf-8")
+    except OSError as exc:
+        print(f"error: cannot write tex output: {exc}", file=sys.stderr)
+        return 2
     print(f"wrote {dst} ({len(tex.splitlines())} lines)")
 
     if args.pdf:
@@ -362,7 +378,8 @@ def main():
             subprocess.run(["pdflatex", "--version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            check=True, timeout=15, shell=False)
         except (FileNotFoundError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            print("pdflatex not found or unusable - skipping PDF step"); return
+            print("pdflatex not found or unusable - skipping PDF step")
+            return 1
         command = [
             "pdflatex", "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", "-file-line-error", dst.name,
         ]
@@ -372,13 +389,18 @@ def main():
                                            timeout=PDFLATEX_TIMEOUT_S, shell=False, check=False)
                 if completed.returncode != 0:
                     print("PDF compilation failed - inspect the .log next to the .tex")
-                    return
+                    return 1
         except subprocess.TimeoutExpired:
             print(f"PDF compilation timed out after {PDFLATEX_TIMEOUT_S}s")
-            return
+            return 1
         pdf = dst.with_suffix(".pdf")
-        print(("PDF ready -> " + str(pdf)) if pdf.exists() else "PDF compilation failed - inspect the .log next to the .tex")
+        if pdf.exists():
+            print("PDF ready -> " + str(pdf))
+            return 0
+        print("PDF compilation failed - inspect the .log next to the .tex")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

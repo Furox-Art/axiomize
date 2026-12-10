@@ -9,10 +9,10 @@ field of the request. The measured behaviour of each format, against the install
 |---|---|---|
 | `json` | `PASS` | Canonical Model IR, sorted keys |
 | `python` | `PASS` | Rerunnable script that re-imports the IR |
-| `yaml` / `yml` | `PASS` | Needs PyYAML; otherwise `TOOL_UNAVAILABLE` |
+| `yaml` / `yml` | conditional | Returns the YAML document without a status field; `TOOL_UNAVAILABLE` only in no-deps installs (PyYAML is a core dependency) |
 | `ipynb` / `notebook` / `jupyter` | `PASS` | nbformat 4 notebook, returns as `format: notebook` |
-| `sbml-l3v2` | `PASS` | SBML Level 3 Version 2 Core |
-| `modelica` / `modelica-3.6` / `mo` | `PASS` | Modelica 3.6 text, returns as `format: modelica-3.6` |
+| `sbml-l3v2` | conditional | SBML Level 3 Version 2 Core for ODE/algebraic models; otherwise `ADAPTER_REQUIRED` |
+| `modelica` / `modelica-3.6` / `mo` | conditional | Modelica 3.6 text for ODE/DAE/algebraic models with concrete parameters, returns as `format: modelica-3.6`; otherwise `ADAPTER_REQUIRED` |
 | `portable-bundle` / `bundle` | `PASS` | `axiomize.portable-bundle.v1`, returns as `format: portable-bundle-v1` with a SHA-256 over the canonical IR |
 | `graphml` | conditional | Requires `family: network` IR with `metadata.network` |
 | `causal-dot` / `dot` / `dag-dot` | conditional | Requires `family: causal` IR with identification metadata |
