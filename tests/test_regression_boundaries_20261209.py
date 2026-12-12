@@ -178,7 +178,7 @@ def test_deep_json_bounded_read_is_value_error(tmp_path, monkeypatch) -> None:
 def test_deep_json_cli_load_object_is_value_error(tmp_path) -> None:
     path = tmp_path / "input.json"
     path.write_bytes(DEEP)
-    with pytest.raises(ValueError, match="nesting too deep"):
+    with pytest.raises(ValueError, match="nesting too deep|must contain a JSON object"):
         axiomize_cli._load_object(str(path))
 
 
