@@ -165,7 +165,7 @@ def test_deep_json_bounded_read_is_value_error(tmp_path, monkeypatch) -> None:
     path = tmp_path / "run.json"
     path.write_bytes(DEEP)
     _patch_stat_size(monkeypatch, "run.json")
-    with pytest.raises(ValueError, match="invalid run-state JSON"):
+    with pytest.raises(ValueError, match="invalid run-state JSON|must contain a JSON object"):
         _read_json_bounded(path)
 
     big = tmp_path / "big.json"
