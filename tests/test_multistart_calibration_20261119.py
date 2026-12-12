@@ -146,6 +146,18 @@ def test_profile_rss_k2_normal_increase() -> None:
     assert increase > 0.0
 
 
+def test_profile_identifiability_records_profile_errors(monkeypatch) -> None:
+    t = np.linspace(0.0, 5.0, 10)
+    y = 3.0 * t
+    monkeypatch.setattr(est, "_profile_rss", lambda *args: None)
+    report = est._profile_identifiability(
+        lambda tt, a: a * tt, t, y, np.array([3.0]), [0.0], [10.0], ["a"], 0.0
+    )
+    assert report["a"]["profile_error"] is True
+    assert report["a"]["identifiable"] is False
+    assert report["identifiable"] is False
+
+
 def test_fit_result_to_dict_includes_new_fields() -> None:
     t, y = _linear_data()
     res = est.fit_curve(lambda tt, a: a * tt, t, y, [1.0], ["a"], bounds=([0.0], [10.0]),

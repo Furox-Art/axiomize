@@ -74,6 +74,17 @@ def test_logistic_csv_forwards_recorded_measurements(tmp_path, capsys, monkeypat
     assert json.loads(capsys.readouterr().out)["status"] == "PASS"
 
 
+def test_logistic_csv_non_pass_status_returns_one(tmp_path, monkeypatch):
+    from axiomize.application import services
+
+    monkeypatch.setattr(
+        services, "fit_logistic_service", lambda request: {"status": "FAIL"}
+    )
+    file = tmp_path / "observed.csv"
+    file.write_text("time,value\n0,1\n1,3\n")
+    assert cli.cmd_fit(argparse.Namespace(data=str(file), json=None)) == 1
+
+
 def test_logistic_csv_refuses_oversize_without_parsing(tmp_path, monkeypatch):
     file = tmp_path / "observed.csv"
     file.write_text("time,value\n0,1\n")

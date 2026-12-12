@@ -30,7 +30,11 @@ class TestSCSIntegration:
         probe = scs_probe()
         import importlib.util
 
-        assert probe["cds"] == (importlib.util.find_spec("cds.diffeq") is not None)
+        try:
+            cds_present = importlib.util.find_spec("cds.diffeq") is not None
+        except ModuleNotFoundError:
+            cds_present = False
+        assert probe["cds"] == cds_present
 
 
 class TestCapabilities:

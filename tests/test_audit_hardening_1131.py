@@ -191,6 +191,33 @@ def test_failed_auth_is_401_even_for_a_missing_run(tmp_path: Path) -> None:
         server.server_close()
 
 
+def test_get_service_value_error_is_400_and_unexpected_error_is_500(tmp_path: Path, monkeypatch) -> None:
+    from axiomize.application import services
+
+    server = _rest_server(tmp_path, auth_token="a-very-long-research-token")
+    token = "a-very-long-research-token"
+    try:
+
+        def bad_value():
+            raise ValueError("bad capabilities request")
+
+        monkeypatch.setattr(services, "capabilities_service", bad_value)
+        status, body = _get(server, "/capabilities", token=token)
+        assert status == 400
+        assert body == {"error": "bad capabilities request"}
+
+        def boom():
+            raise RuntimeError("kaput")
+
+        monkeypatch.setattr(services, "capabilities_service", boom)
+        status, body = _get(server, "/capabilities", token=token)
+        assert status == 500
+        assert body == {"error": "internal server error"}
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 # ---------------------------------------------------------------------------
 # M-5: parallel batch worker bounds are enforced at config load
 # ---------------------------------------------------------------------------
