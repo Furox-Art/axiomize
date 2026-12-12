@@ -4,7 +4,7 @@
 vague idea into an explicit, versioned mathematical model, validates it dimensionally and
 numerically, and exports an artifact someone else can re-run years from now.
 
-This is not the numerical-methods library. That door is [scientific-computing-system](https://github.com/Furox-Art/scientific-computing-system). Axiomize is the modeling layer: mandatory units, a versioned Model IR, and export to SBML, CellML, and Modelica. The MCP server is `axiomize mcp`.
+This is not the numerical-methods library. That door is [scientific-computing-system](https://github.com/Furox-Art/scientific-computing-system). Axiomize is the modeling layer: dimension-checked units, a versioned Model IR, and export to SBML, CellML, and Modelica. The MCP server is `axiomize mcp`.
 
 mcp-name: io.github.Furox-Art/axiomize
 
@@ -76,8 +76,10 @@ python axiomize/playground/app.py
 
 ## Python in five minutes
 
-Declare the model, then let Axiomize check it. Units are mandatory, so dimensional
-mistakes fail loudly instead of producing a meaningless number. This block is the model in
+Declare the model, then let Axiomize check it. Units are checked dimensionally
+(a missing unit falls back to dimensionless with a warning unless
+`require_units=True`), so dimensional mistakes fail loudly instead of producing
+a meaningless number. This block is the model in
 [`examples/quickstart_sir.py`](examples/quickstart_sir.py), field for field.
 
 ```python

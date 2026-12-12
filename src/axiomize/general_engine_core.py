@@ -1062,8 +1062,8 @@ def provenance_snapshot(model: ModelIR, *, seed: int | None = None,
             try:
                 imported = __import__(module)
                 versions[module] = str(getattr(imported, "__version__", "available"))
-            except Exception:
-                versions[module] = "available"
+            except Exception as exc:
+                versions[module] = f"unavailable ({type(exc).__name__})"
     return {
         "schema_version": model.schema_version, "model_name": model.name,
         "model_family": model.family.value, "solver": select_solver(model),

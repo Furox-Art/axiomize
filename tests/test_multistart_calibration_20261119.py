@@ -114,9 +114,9 @@ def test_profile_rss_k1_handles_raise_and_nonfinite() -> None:
     def raising(tt, a):
         raise ValueError("boom")
 
-    assert est._profile_rss(raising, t, y, np.array([3.0]), [0.0], [10.0], 0, 3.5, 0.0) == 0.0
+    assert est._profile_rss(raising, t, y, np.array([3.0]), [0.0], [10.0], 0, 3.5, 0.0) is None
     assert est._profile_rss(lambda tt, a: np.full_like(tt, np.nan), t, y,
-                            np.array([3.0]), [0.0], [10.0], 0, 3.5, 0.0) == 0.0
+                            np.array([3.0]), [0.0], [10.0], 0, 3.5, 0.0) is None
     assert est._profile_rss(lambda tt, a: a * tt, t, y, np.array([3.0]), [0.0], [10.0], 0, 3.5, 0.0) > 0.0
 
 
@@ -130,11 +130,11 @@ def test_profile_rss_k2_handles_raise_and_nonfinite(monkeypatch) -> None:
 
     import scipy.optimize as so
     monkeypatch.setattr(so, "curve_fit", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no fit")))
-    assert est._profile_rss(raising, t, y, popt, [0.01, 0.01], [100.0, 100.0], 0, 1.5, 0.0) == 0.0
+    assert est._profile_rss(raising, t, y, popt, [0.01, 0.01], [100.0, 100.0], 0, 1.5, 0.0) is None
 
     monkeypatch.setattr(so, "curve_fit", lambda *a, **k: (np.array([2.0]), np.eye(1)))
     assert est._profile_rss(lambda tt, a, b: np.full_like(tt, np.nan), t, y,
-                            popt, [0.01, 0.01], [100.0, 100.0], 0, 1.5, 0.0) == 0.0
+                            popt, [0.01, 0.01], [100.0, 100.0], 0, 1.5, 0.0) is None
 
 
 def test_profile_rss_k2_normal_increase() -> None:

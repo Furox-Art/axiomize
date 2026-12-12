@@ -192,10 +192,10 @@ def _profile_rss(model, t_arr, y_arr, popt, low, high, i, fixed, rss_best):
     if k == 1:
         try:
             fitted = np.asarray(wrapper(t_arr), dtype=float)
-        except (ValueError, TypeError, FloatingPointError, OverflowError):
-            return 0.0
+        except (RuntimeError, ValueError, TypeError, FloatingPointError, OverflowError):
+            return None
         if fitted.shape != y_arr.shape or not np.all(np.isfinite(fitted)):
-            return 0.0
+            return None
         return max(0.0, float(np.sum((y_arr - fitted) ** 2)) - rss_best)
     other_p0 = [float(popt[j]) for j in range(k) if j != i]
     other_low = [float(low[j]) for j in range(k) if j != i]
@@ -204,9 +204,9 @@ def _profile_rss(model, t_arr, y_arr, popt, low, high, i, fixed, rss_best):
         pop, _ = curve_fit(wrapper, t_arr, y_arr, p0=other_p0, bounds=(other_low, other_high), maxfev=20000)
         fitted = np.asarray(wrapper(t_arr, *pop), dtype=float)
     except (RuntimeError, ValueError, TypeError, FloatingPointError, OverflowError):
-        return 0.0
+        return None
     if fitted.shape != y_arr.shape or not np.all(np.isfinite(fitted)):
-        return 0.0
+        return None
     return max(0.0, float(np.sum((y_arr - fitted) ** 2)) - rss_best)
 
 
@@ -223,9 +223,20 @@ def _profile_identifiability(model, t_arr, y_arr, popt, low, high, param_names, 
         delta = max(abs(float(popt[i])) * 0.25, 1e-3)
         fixed = float(np.clip(popt[i] + delta, low[i], high[i]))
         increase = 0.0
+        profile_error = False
         if abs(fixed - float(popt[i])) > 1e-12:
-            increase = _profile_rss(model, t_arr, y_arr, popt, low, high, i, fixed, rss_best)
-        report[name] = {"identifiable": bool(increase > threshold), "profile_rss_increase": float(increase)}
+            raw_increase = _profile_rss(model, t_arr, y_arr, popt, low, high, i, fixed, rss_best)
+            if raw_increase is None:
+                profile_error = True
+            else:
+                increase = raw_increase
+        entry: dict[str, Any] = {
+            "identifiable": bool(increase > threshold),
+            "profile_rss_increase": float(increase),
+        }
+        if profile_error:
+            entry["profile_error"] = True
+        report[name] = entry
     report["identifiable"] = all(report[name]["identifiable"] for name in param_names)
     return report
 

@@ -125,7 +125,8 @@ def test_cross_validation_returns_only_actual_scientific_check(monkeypatch):
 
 
 @pytest.mark.parametrize("error,expected_code", [
-    (KeyError("unknown"), -32601),
+    (mcp_server._UnknownToolError("unknown tool: axiomize.nope"), -32601),
+    (KeyError("run_dir"), -32602),
     (ValueError("invalid numerical bound"), -32602),
     (OSError("run unavailable"), -32602),
     (RuntimeError("secret internal exception"), -32000),

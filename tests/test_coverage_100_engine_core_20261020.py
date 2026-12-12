@@ -398,7 +398,7 @@ def test_provenance_snapshot_handles_import_failure(monkeypatch) -> None:
     monkeypatch.setattr(core, "_module_present", lambda name: True)
     monkeypatch.setitem(sys.modules, "z3", None)
     snapshot = core.provenance_snapshot(_ode_model(), seed=4, data_hash="abc")
-    assert snapshot["tool_versions"]["z3"] == "available"
+    assert snapshot["tool_versions"]["z3"].startswith("unavailable (")
     assert snapshot["seed"] == 4
     assert snapshot["data_hash"] == "abc"
 

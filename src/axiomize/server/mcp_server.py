@@ -19,6 +19,10 @@ from axiomize.runs.state import RunState, resolve_run_directory
 
 logger = logging.getLogger(__name__)
 
+
+class _UnknownToolError(KeyError):
+    """Unknown tool name (distinct from a missing-argument KeyError)."""
+
 SERVER_NAME = "axiomize"
 API_VERSION = "v1"
 
@@ -216,7 +220,7 @@ def _call_tool(name: str, arguments: dict[str, Any], *, run_root: str | Path = "
     if name in ("axiomize.inspect_run", "axiomize.reproduce"):
         run = RunState.load_under_root(run_root, str(arguments["run_dir"]))
         return {"input_hash": run.input_hash(), "results": run.results, "problem_definition": run.problem_definition}
-    raise KeyError(f"unknown tool: {name}")
+    raise _UnknownToolError(f"unknown tool: {name}")
 
 
 def list_tools() -> list[dict[str, Any]]:
@@ -259,8 +263,10 @@ def handle_message(message: dict[str, Any], *, run_root: str | Path = ".") -> di
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": "arguments must be an object"}}
         try:
             result = _call_tool(params["name"], arguments, run_root=run_root)
-        except KeyError as exc:
+        except _UnknownToolError as exc:
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32601, "message": str(exc)}}
+        except KeyError as exc:
+            return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": f"missing argument: {exc}"}}
         except (ValueError, OSError) as exc:
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": str(exc)}}
         except Exception as exc:

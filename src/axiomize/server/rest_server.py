@@ -15,6 +15,7 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import json
+import logging
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -27,6 +28,8 @@ from axiomize.runs.state import RunState, resolve_run_directory
 
 _MAX_CONCURRENT_REQUESTS = 32
 _DEFAULT_CONNECTION_TIMEOUT_S = 30.0
+
+logger = logging.getLogger(__name__)
 
 
 class RequestTooLarge(ValueError):
@@ -174,22 +177,28 @@ class Handler(BaseHTTPRequestHandler):
         if not self._require_authorized():
             return
         path = _strip_api_prefix(urlparse(self.path).path)
-        if path == "/tools":
-            _send(self, 200, services.tools_service())
-        elif path == "/capabilities":
-            _send(self, 200, services.capabilities_service())
-        elif path == "/workflow-policy":
-            _send(self, 200, services.workflow_policy_service({}))
-        elif path.startswith("/runs/"):
-            run_id = path[len("/runs/"):]
-            try:
-                run = self._load_run(run_id)
-            except (OSError, ValueError):
-                _send(self, 404, {"error": "run not found or failed integrity checks"})
-                return
-            _send(self, 200, {"input_hash": run.input_hash(), "results": run.results})
-        else:
-            _send(self, 404, {"error": "unknown route"})
+        try:
+            if path == "/tools":
+                _send(self, 200, services.tools_service())
+            elif path == "/capabilities":
+                _send(self, 200, services.capabilities_service())
+            elif path == "/workflow-policy":
+                _send(self, 200, services.workflow_policy_service({}))
+            elif path.startswith("/runs/"):
+                run_id = path[len("/runs/"):]
+                try:
+                    run = self._load_run(run_id)
+                except (OSError, ValueError):
+                    _send(self, 404, {"error": "run not found or failed integrity checks"})
+                    return
+                _send(self, 200, {"input_hash": run.input_hash(), "results": run.results})
+            else:
+                _send(self, 404, {"error": "unknown route"})
+        except (ValueError, KeyError) as exc:
+            _send(self, 400, {"error": str(exc)})
+        except Exception:
+            logger.exception("axiomize REST GET failed")
+            _send(self, 500, {"error": "internal server error"})
 
     def do_POST(self) -> None:
         from axiomize.application import advanced_services, general_services, services, surrogate_services
@@ -282,6 +291,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError) as exc:
             _send(self, 400, {"error": str(exc)})
         except Exception:
+            logger.exception("axiomize REST request failed")
             _send(self, 500, {"error": "internal server error"})
 
 
