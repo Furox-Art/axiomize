@@ -8,7 +8,7 @@ also hard-bounded before allocation.
 from __future__ import annotations
 
 import math
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 from axiomize.limits import MAX_MODEL_EQUATIONS, MAX_MODEL_VARIABLES, enforce_result_cells
 from axiomize.safe_expression import auto_symbol_map, sympy_expression, validate_identifier
@@ -89,9 +89,14 @@ class SymPyTool(ScientificTool):
                 raise ValueError("sympy: equivalence needs a non-empty 'other' expression")
             return {"result": check_equivalence(str(payload["expression"]), other)}
         if action == "jacobian":
-            return {"result": jacobian_matrix(payload.get("expressions"), payload.get("variables"))}
+            return {
+                "result": jacobian_matrix(
+                    cast("list[str]", payload.get("expressions")),
+                    cast("list[str]", payload.get("variables")),
+                )
+            }
         if action == "analytic_final_size":
-            return {"result": final_size_symbolic(payload.get("r0"))}
+            return {"result": final_size_symbolic(cast(float, payload.get("r0")))}
         if action == "singularities":
             return {
                 "result": find_singularities(
