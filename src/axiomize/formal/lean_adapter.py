@@ -37,7 +37,7 @@ class LeanAdapter(ScientificTool):
     # so a toolchain installed mid-process is picked up on the next probe.
     # Keying on the run callable's identity keeps test doubles (which swap
     # subprocess.run per test) from ever seeing a stale cached version.
-    _version_cache: ClassVar[dict[tuple[str, int], str]] = {}
+    _version_cache: ClassVar[dict[tuple[str, Any], str]] = {}
 
     @classmethod
     def _lean_cmd(cls) -> list[str] | None:
@@ -50,7 +50,7 @@ class LeanAdapter(ScientificTool):
         cmd = cls._lean_cmd()
         if cmd is None:
             return ToolMetadata(name=cls.name, capabilities=list(cls.capabilities), available=False, reason="elan not found on PATH")
-        cache_key = (cls.TOOLCHAIN, id(subprocess.run))
+        cache_key = (cls.TOOLCHAIN, subprocess.run)
         cached_version = cls._version_cache.get(cache_key)
         if cached_version is not None:
             return ToolMetadata(name=cls.name, capabilities=list(cls.capabilities), version=cached_version, available=True)
