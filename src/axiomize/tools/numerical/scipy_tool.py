@@ -128,7 +128,7 @@ def final_size_numeric(beta: float, gamma: float) -> float:
 
 class SciPyTool(ScientificTool):
     name: ClassVar[str] = "scipy"
-    capabilities: ClassVar[list[str]] = ["ode_solve", "root_find", "optimize", "residual_check", "solver_agreement"]
+    capabilities: ClassVar[list[str]] = ["ode_solve", "root_find", "residual_check", "solver_agreement"]
 
     @classmethod
     def _probe_version(cls) -> str:
@@ -138,7 +138,36 @@ class SciPyTool(ScientificTool):
     def validate_input(self, payload: dict[str, Any]) -> None:
         if not isinstance(payload, dict):
             raise ValueError("scipy: payload must be an object")
-        if payload.get("action", "solve_sir") == "solve_sir":
+        action = payload.get("action", "solve_sir")
+        if action == "final_size":
+            for key in ("beta", "gamma"):
+                if key not in payload:
+                    raise ValueError(f"scipy: final_size needs '{key}'")
+            _validate_sir_parameters(payload["beta"], payload["gamma"], 0.0, 1.0, 1.0, 1e-9, 1e-11)
+            return
+        if action == "solver_agreement":
+            for key in ("beta", "gamma", "N"):
+                if key not in payload:
+                    raise ValueError(f"scipy: solver_agreement needs '{key}'")
+            _validate_sir_parameters(
+                payload["beta"], payload["gamma"], payload.get("I0", 10.0), payload["N"],
+                payload.get("days", 180.0), payload.get("rtol", 1e-9), payload.get("atol", 1e-11),
+            )
+            methods = payload.get("methods", ["RK45", "DOP853"])
+            if (
+                not isinstance(methods, list)
+                or len(methods) != 2
+                or any(str(method) not in _ALLOWED_METHODS for method in methods)
+            ):
+                raise ValueError("scipy: solver_agreement needs exactly two allowed 'methods'")
+            try:
+                tolerance = float(payload.get("tolerance", 1e-3))
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("scipy: tolerance must be finite and positive") from exc
+            if not math.isfinite(tolerance) or tolerance <= 0:
+                raise ValueError("scipy: tolerance must be finite and positive")
+            return
+        if action == "solve_sir":
             for key in ("beta", "gamma", "N"):
                 if key not in payload:
                     raise ValueError(f"scipy: solve_sir needs '{key}'")
@@ -163,6 +192,33 @@ class SciPyTool(ScientificTool):
                 "final_size": res.final_size,
                 "max_conservation_error": res.max_conservation_error,
                 "max_residual": res.max_residual,
+            }
+        if action == "final_size":
+            return {"final_size": final_size_numeric(payload["beta"], payload["gamma"])}
+        if action == "solver_agreement":
+            methods = [str(method) for method in payload.get("methods", ["RK45", "DOP853"])]
+            common = {
+                "days": payload.get("days", 180.0),
+                "rtol": payload.get("rtol", 1e-9),
+                "atol": payload.get("atol", 1e-11),
+            }
+            first = solve_sir(
+                payload["beta"], payload["gamma"], payload.get("I0", 10.0), payload["N"],
+                method=methods[0], **common,
+            )
+            second = solve_sir(
+                payload["beta"], payload["gamma"], payload.get("I0", 10.0), payload["N"],
+                method=methods[1], **common,
+            )
+            agreement, diff = check_solver_agreement(
+                first, second, tolerance=float(payload.get("tolerance", 1e-3))
+            )
+            return {
+                "agreement": agreement,
+                "diff": diff,
+                "final_size_first": first.final_size,
+                "final_size_second": second.final_size,
+                "methods": methods,
             }
         raise ValueError(f"scipy: unknown action {action!r}")
 

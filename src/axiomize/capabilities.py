@@ -26,6 +26,8 @@ def get_capabilities() -> dict[str, Any]:
 
     scs = scs_probe(); families = [family.value for family in ModelFamily]
     fenics = FEniCSAdapter.availability()
+    torch_present = _present("torch")
+    jax_present = _present("jax")
     return {
         "axiomize_version": _version(),
         "adaptive_intake": _cap(True, levels=["weak", "medium", "strong"], question_modes=["one_by_one", "all_at_once", "adaptive"]),
@@ -75,7 +77,7 @@ def get_capabilities() -> dict[str, Any]:
                        structured_executor="bounded Poisson P1 FEM on unit interval/square"),
         "dae_models": _cap(True, native_backend="scipy_index1", optional_casadi=_present("casadi")),
         "multiphysics": _cap(True, backend="axiomize_partitioned_cosimulation", requires_approval=True),
-        "gpu": _cap(_present("torch") or _present("jax"), backends={"torch": _present("torch"), "jax": _present("jax")}),
+        "gpu": _cap(torch_present or jax_present, backends={"torch": torch_present, "jax": jax_present}),
         "scientific_computing_system": _cap(scs["cds"] or scs["cds2"], backends=scs),
         "interfaces": ["cli", "mcp", "rest"], "api_version": "v1",
     }

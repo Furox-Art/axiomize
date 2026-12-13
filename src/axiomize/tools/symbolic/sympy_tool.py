@@ -54,7 +54,24 @@ class SymPyTool(ScientificTool):
         return str(_sympy().__version__)
 
     def validate_input(self, payload: dict[str, Any]) -> None:
-        if not isinstance(payload, dict) or "expression" not in payload:
+        if not isinstance(payload, dict):
+            raise ValueError("sympy: payload needs an 'expression' string")
+        action = payload.get("action", "simplify")
+        if action == "jacobian":
+            if "expressions" not in payload or "variables" not in payload:
+                raise ValueError("sympy: jacobian needs 'expressions' and 'variables'")
+            return
+        if action == "analytic_final_size":
+            if "r0" not in payload:
+                raise ValueError("sympy: analytic_final_size needs 'r0'")
+            try:
+                r0 = float(payload["r0"])
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("sympy: r0 must be finite and non-negative") from exc
+            if not math.isfinite(r0) or r0 < 0:
+                raise ValueError("sympy: r0 must be finite and non-negative")
+            return
+        if "expression" not in payload:
             raise ValueError("sympy: payload needs an 'expression' string")
         if not isinstance(payload["expression"], str) or not payload["expression"].strip():
             raise ValueError("sympy: expression must be a non-empty string")
@@ -71,6 +88,16 @@ class SymPyTool(ScientificTool):
             if not isinstance(other, str) or not other.strip():
                 raise ValueError("sympy: equivalence needs a non-empty 'other' expression")
             return {"result": check_equivalence(str(payload["expression"]), other)}
+        if action == "jacobian":
+            return {"result": jacobian_matrix(payload.get("expressions"), payload.get("variables"))}
+        if action == "analytic_final_size":
+            return {"result": final_size_symbolic(payload.get("r0"))}
+        if action == "singularities":
+            return {
+                "result": find_singularities(
+                    str(payload["expression"]), str(payload.get("variable", "x"))
+                )
+            }
         raise ValueError(f"sympy: unknown action {action!r}")
 
     def metadata(self):  # type: ignore[override]

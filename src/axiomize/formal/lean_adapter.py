@@ -31,6 +31,11 @@ class LeanAdapter(ScientificTool):
     capabilities: ClassVar[list[str]] = ["formal_verification", "theorem_proving"]
     TOOLCHAIN: ClassVar[str] = "leanprover/lean4:v4.30.0"
     TIMEOUT_S: ClassVar[int] = 120
+    # Successful version probes are cached per toolchain: the probe is an
+    # `elan run` subprocess (~0.2s) that capability discovery would otherwise
+    # pay on every call. Failures are never cached, so a toolchain installed
+    # mid-process is picked up on the next probe.
+    _version_cache: ClassVar[dict[str, str]] = {}
 
     @classmethod
     def _lean_cmd(cls) -> list[str] | None:
@@ -43,6 +48,9 @@ class LeanAdapter(ScientificTool):
         cmd = cls._lean_cmd()
         if cmd is None:
             return ToolMetadata(name=cls.name, capabilities=list(cls.capabilities), available=False, reason="elan not found on PATH")
+        cached_version = cls._version_cache.get(cls.TOOLCHAIN)
+        if cached_version is not None:
+            return ToolMetadata(name=cls.name, capabilities=list(cls.capabilities), version=cached_version, available=True)
         try:
             proc = subprocess.run([*cmd, "--version"], capture_output=True, text=True, timeout=60, shell=False, check=False)
         except (OSError, subprocess.SubprocessError) as exc:
@@ -50,7 +58,10 @@ class LeanAdapter(ScientificTool):
         if proc.returncode != 0:
             return ToolMetadata(name=cls.name, capabilities=list(cls.capabilities), available=False,
                                 reason=f"toolchain {cls.TOOLCHAIN} unavailable: {proc.stderr.strip()[:200]}")
-        return ToolMetadata(name=cls.name, capabilities=list(cls.capabilities), version=proc.stdout.strip() or "unknown", available=True)
+        version = proc.stdout.strip() or "unknown"
+        if version != "unknown":
+            cls._version_cache[cls.TOOLCHAIN] = version
+        return ToolMetadata(name=cls.name, capabilities=list(cls.capabilities), version=version, available=True)
 
     @classmethod
     def _probe_version(cls) -> str:
