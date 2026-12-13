@@ -28,6 +28,8 @@ def get_capabilities() -> dict[str, Any]:
     fenics = FEniCSAdapter.availability()
     torch_present = _present("torch")
     jax_present = _present("jax")
+    scipy_present = _present("scipy")
+    casadi_present = _present("casadi")
     return {
         "axiomize_version": _version(),
         "adaptive_intake": _cap(True, levels=["weak", "medium", "strong"], question_modes=["one_by_one", "all_at_once", "adaptive"]),
@@ -47,7 +49,7 @@ def get_capabilities() -> dict[str, Any]:
                                        dedicated=["ODE_tolerance", "DAE_tolerance", "PDE_mesh"],
                                        generic=["same_seed_reproducibility", "output_resolution_refinement"],
                                        separates=["numerical", "aleatoric", "parameter", "data", "model_structural"]),
-        "model_fitting": _cap(_present("scipy"), native_generic=["ode"], identifiability=True, residual_diagnostics=True, information_criteria=["AIC", "BIC"]),
+        "model_fitting": _cap(scipy_present, native_generic=["ode"], identifiability=True, residual_diagnostics=True, information_criteria=["AIC", "BIC"]),
         "model_discovery": _cap(True, native_methods=["sindy_style_sparse_dynamics"], requires_approval=True, discovered_models_start_unverified=True),
         "surrogate_modeling": _cap(True, native_methods=["polynomial_response_surface"], training_design=["supplied_data", "latin_hypercube_full_model_generation"],
                                   full_model_generation_requires_approval=True, untouched_holdout_validation=True, extrapolation_blocked_by_default=True,
@@ -61,12 +63,12 @@ def get_capabilities() -> dict[str, Any]:
             optional=["yaml"], conservative_unversioned_aliases=["sbml", "cellml"], standard_validation_is_explicit=True),
         "scientific_stress_matrix": _cap(True, all_model_families=True, exact_wheel_release_gate=True, bounded_runtime=True),
         "symbolic_math": _cap(_present("sympy"), backend="sympy"),
-        "numerical_computing": _cap(_present("scipy"), backend="scipy"),
+        "numerical_computing": _cap(scipy_present, backend="scipy"),
         "statistics": _cap(_present("statsmodels"), backend="statsmodels"),
         "visualization": _cap(_present("matplotlib"), backend="matplotlib", supports_3d=True),
         "optimization_convex": _cap(_present("cvxpy"), backend="cvxpy"),
-        "optimization_nonlinear": _cap(True, native_backend="scipy", optional_casadi=_present("casadi")),
-        "automatic_differentiation": _cap(_present("jax"), backend="jax"),
+        "optimization_nonlinear": _cap(True, native_backend="scipy", optional_casadi=casadi_present),
+        "automatic_differentiation": _cap(jax_present, backend="jax"),
         "z3_verification": _cap(_present("z3"), backend="z3"),
         "formal_verification": _cap(LeanAdapter.availability().available, backend="lean"),
         "network_models": _cap(True, native_backend="scipy", optional_networkx=_present("networkx")),
@@ -75,7 +77,7 @@ def get_capabilities() -> dict[str, Any]:
                            fenics_version=fenics.version if fenics.available else None, fenics_reason=fenics.reason),
         "fenics": _cap(fenics.available, backend="dolfinx_or_fenics", version=fenics.version, reason=fenics.reason,
                        structured_executor="bounded Poisson P1 FEM on unit interval/square"),
-        "dae_models": _cap(True, native_backend="scipy_index1", optional_casadi=_present("casadi")),
+        "dae_models": _cap(True, native_backend="scipy_index1", optional_casadi=casadi_present),
         "multiphysics": _cap(True, backend="axiomize_partitioned_cosimulation", requires_approval=True),
         "gpu": _cap(torch_present or jax_present, backends={"torch": torch_present, "jax": jax_present}),
         "scientific_computing_system": _cap(scs["cds"] or scs["cds2"], backends=scs),

@@ -38,10 +38,19 @@ class LeanAdapter(ScientificTool):
     # Keying on the run callable's identity keeps test doubles (which swap
     # subprocess.run per test) from ever seeing a stale cached version.
     _version_cache: ClassVar[dict[tuple[str, Any], str]] = {}
+    # shutil.which("elan") walks every PATH entry (measured ~20ms on a
+    # long PATH) and runs before the version cache above; memoize it keyed
+    # by the which callable itself and the PATH value so PATH changes and
+    # test doubles both miss correctly. Holding the callable in the key
+    # also prevents id() reuse after a test double is freed.
+    _which_cache: ClassVar[dict[tuple[Any, str], str | None]] = {}
 
     @classmethod
     def _lean_cmd(cls) -> list[str] | None:
-        if shutil.which("elan") is None:
+        cache_key = (shutil.which, os.environ.get("PATH", ""))
+        if cache_key not in cls._which_cache:
+            cls._which_cache[cache_key] = shutil.which("elan")
+        if cls._which_cache[cache_key] is None:
             return None
         return ["elan", "run", cls.TOOLCHAIN, "lean"]
 
