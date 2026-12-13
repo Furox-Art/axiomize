@@ -144,6 +144,10 @@ def test_casadi_optimal_control_validation():
         tool.validate_input(
             {"problem": "optimal_control", "x0": [0.0, 0.0], "control_bound": -1}
         )
+    with pytest.raises(ValueError, match="horizon must be numeric"):
+        tool.validate_input(
+            {"problem": "optimal_control", "x0": [0.0, 0.0], "horizon": "wide"}
+        )
     with pytest.raises(ValueError, match="optimal_control x0"):
         tool.validate_input({"problem": "optimal_control", "x0": [0.0]})
     with pytest.raises(ValueError, match="optimal_control x0"):
@@ -242,6 +246,8 @@ def test_cvxpy_new_action_validation():
         _validated_lp([])
     with pytest.raises(ValueError, match="c must contain only finite"):
         _validated_lp([float("nan")])
+    with pytest.raises(ValueError, match="c must be a numeric 1D array"):
+        _validated_lp("wide")
     with pytest.raises(ValueError, match="A and b must be numeric"):
         _validated_lsq([["x"]], [1.0])
     with pytest.raises(ValueError, match="A must be a 2D matrix"):
