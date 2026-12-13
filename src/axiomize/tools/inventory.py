@@ -16,13 +16,28 @@ from axiomize.tools.statistics.statsmodels_tool import StatsmodelsTool
 from axiomize.tools.symbolic.sympy_tool import SymPyTool
 
 
+_VERSION_CACHE: dict[str, str] = {}
+
+
+def _distribution_version(distribution: str) -> str:
+    # metadata.version() rescans distribution metadata on every call and
+    # dominates warm inventory cost; a distribution's version does not
+    # change during a process lifetime in practice.
+    cached = _VERSION_CACHE.get(distribution)
+    if cached is not None:
+        return cached
+    version = metadata.version(distribution)
+    _VERSION_CACHE[distribution] = version
+    return version
+
+
 def _module_tool(name: str, module: str, distribution: str,
                  capabilities: list[str]) -> dict[str, Any]:
     available = importlib.util.find_spec(module) is not None
     version = ""
     if available:
         try:
-            version = metadata.version(distribution)
+            version = _distribution_version(distribution)
         except metadata.PackageNotFoundError:
             version = "unknown"
     return {
