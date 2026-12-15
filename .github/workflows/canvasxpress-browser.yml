@@ -43,7 +43,9 @@ jobs:
       - name: Install Axiomize and headless browser driver
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e . playwright
+          python -m pip install -c constraints.txt -r requirements-test.txt
+          python -m pip install playwright
+          python -m pip install -e . --no-deps
 
       - name: Render original and corrected JSON with the real CanvasXpress library
         run: |

@@ -69,8 +69,8 @@ jobs:
         # the pins, the floor, and that the toolchain still validates 2.5.
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-test.txt
-          pip install "build==1.6.1" "twine==7.0.0" "pip-audit==2.10.1"
+          pip install -c constraints.txt -r requirements-test.txt
+          pip install -c constraints.txt "build==1.6.1" "twine==7.0.0" "pip-audit==2.10.1"
       - name: Verify the release toolchain can validate our metadata
         # Runs before the build so a bad toolchain is reported before artifacts
         # exist, rather than as a confusing `twine check` failure afterwards.
@@ -178,7 +178,7 @@ jobs:
         # the day.
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "build==1.6.1"
+          python -m pip install -c constraints.txt "build==1.6.1"
           python -m build --wheel
       - name: Install and smoke real wheel + CLI
         run: python .github/scripts/platform_wheel_cli_smoke.py --wheel-dir dist

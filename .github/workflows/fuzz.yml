@@ -36,6 +36,8 @@ jobs:
       - name: Install Atheris
         run: python -m pip install atheris==3.1.0
       - name: Install axiomize
-        run: python -m pip install -e .
+        run: |
+          python -m pip install -c constraints.txt -r requirements-test.txt
+          python -m pip install -e . --no-deps
       - name: Fuzz the safe expression parser
         run: python tests/fuzz/fuzz_safe_expression.py -max_total_time=60 -rss_limit_mb=2048 -print_final_stats=1

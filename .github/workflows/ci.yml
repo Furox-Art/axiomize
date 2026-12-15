@@ -43,7 +43,7 @@ jobs:
       - name: Audit declared Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pip-audit
+          python -m pip install -c constraints.txt pip-audit
           python -m pip_audit -r requirements-test.txt
 
   npm-package:
@@ -119,9 +119,15 @@ jobs:
         # The suite imports `axiomize` and the force-included skill tools. An
         # editable install plus the repo-root conftest.py is what makes a single
         # test file runnable on its own; see conftest.py for why both paths exist.
+        #
+        # Dependencies install first, hash-enforced by constraints.txt; the
+        # editable install follows with --no-deps because pip refuses local
+        # directory requirements in hash mode. Unpinned tool names here resolve
+        # to the exact pins in constraints.txt.
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python -m pip install -c constraints.txt -r requirements-test.txt pytest-cov ruff mypy
+          python -m pip install -e ".[dev]" --no-deps
       - name: Test suite with coverage
         run: |
           python -m pytest tests/ -q --cov=axiomize --cov-report=xml --cov-report=term --junitxml=pytest-quality.xml
@@ -147,11 +153,13 @@ jobs:
             pyproject.toml
             requirements-test.txt
       - name: Install test dependencies
-        run: pip install -r requirements-test.txt
+        run: pip install -c constraints.txt -r requirements-test.txt pytest-cov ruff mypy
       - name: Install the package under test
         # Previously the suite only worked because some test modules happened to
-        # mutate sys.path, and only when collection order cooperated.
-        run: python -m pip install -e ".[dev]"
+        # mutate sys.path, and only when collection order cooperated. Editable
+        # with --no-deps: dependencies are already installed above, pinned by
+        # constraints.txt, and pip refuses local requirements in hash mode.
+        run: python -m pip install -e ".[dev]" --no-deps
       - name: Validate dependency graph
         run: python -m pip check
       - name: Source import graph contract
@@ -208,7 +216,7 @@ jobs:
         # release produce the same wheel from the same source.
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "build==1.6.1"
+          python -m pip install -c constraints.txt "build==1.6.1"
           python -m build --wheel
           python -m pip install --force-reinstall dist/*.whl
       - name: Validate installed dependency graph
@@ -259,7 +267,7 @@ jobs:
       - name: Build exact wheel
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "build==1.6.1"
+          python -m pip install -c constraints.txt "build==1.6.1"
           python -m build --wheel
       - name: Install and smoke real wheel + CLI
         run: python .github/scripts/platform_wheel_cli_smoke.py --wheel-dir dist
