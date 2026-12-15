@@ -54,6 +54,16 @@ def test_scipy_final_size_action():
     assert result["final_size"] == pytest.approx(0.9405, abs=1e-3)
 
 
+def test_scipy_root_find_action():
+    result = SciPyTool().execute({"action": "root_find", "beta": 0.3, "gamma": 0.1})
+    assert result["root"] == pytest.approx(0.9405, abs=1e-3)
+    assert result["final_size"] == pytest.approx(result["root"])
+    assert result["equation"] == "sir_final_size"
+    assert result["method"] == "brentq"
+    with pytest.raises(ValueError, match="root_find needs"):
+        SciPyTool().execute({"action": "root_find", "beta": 0.3})
+
+
 def test_scipy_solver_agreement_action():
     result = SciPyTool().execute(
         {

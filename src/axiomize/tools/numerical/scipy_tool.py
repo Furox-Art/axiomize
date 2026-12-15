@@ -139,10 +139,10 @@ class SciPyTool(ScientificTool):
         if not isinstance(payload, dict):
             raise ValueError("scipy: payload must be an object")
         action = payload.get("action", "solve_sir")
-        if action == "final_size":
+        if action in {"final_size", "root_find"}:
             for key in ("beta", "gamma"):
                 if key not in payload:
-                    raise ValueError(f"scipy: final_size needs '{key}'")
+                    raise ValueError(f"scipy: {action} needs '{key}'")
             _validate_sir_parameters(payload["beta"], payload["gamma"], 0.0, 1.0, 1.0, 1e-9, 1e-11)
             return
         if action == "solver_agreement":
@@ -195,6 +195,14 @@ class SciPyTool(ScientificTool):
             }
         if action == "final_size":
             return {"final_size": final_size_numeric(payload["beta"], payload["gamma"])}
+        if action == "root_find":
+            root = final_size_numeric(payload["beta"], payload["gamma"])
+            return {
+                "root": root,
+                "final_size": root,
+                "equation": "sir_final_size",
+                "method": "brentq",
+            }
         if action == "solver_agreement":
             methods = [str(method) for method in payload.get("methods", ["RK45", "DOP853"])]
             common = {
