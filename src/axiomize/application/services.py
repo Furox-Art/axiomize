@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from axiomize.limits import MAX_ARRAY_ITEMS, bounded_sequence
+from axiomize.limits import MAX_ARRAY_ITEMS, bounded_int, bounded_sequence
 
 
 def _finite(value: Any, *, name: str) -> float:
@@ -180,7 +180,8 @@ def sensitivity_service(payload: dict[str, Any]) -> dict[str, Any]:
         return res.final_size if target == "final_size" else float(np.max(res.y[1]))
 
     bounds = {k: (0.5 * v, 1.5 * v) for k, v in params.items()}
-    return {"local": local_sensitivity(final, params), "mc_screening": mc_sensitivity(final, bounds, n=1000, seed=0)}
+    samples = bounded_int(payload.get("samples", 1000), name="samples", minimum=1, maximum=10000)
+    return {"local": local_sensitivity(final, params), "mc_screening": mc_sensitivity(final, bounds, n=samples, seed=0)}
 
 
 def validate_sir_service(params: dict[str, Any]) -> dict[str, Any]:

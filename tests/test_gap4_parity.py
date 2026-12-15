@@ -4,8 +4,8 @@ Kapsam (kod okuma ile dogrulandi):
 - src/axiomize/cli.py -> cmd_solve: solve_sir_service, cmd_validate: validate_sir_service
 - src/axiomize/server/rest_server.py -> POST /solve|/simulate|/model: solve_sir_service,
   /validate: validate_sir_service, /cross-validate: solve_sir_service(...)[cross_validation],
-  /fit: fit_logistic_service, /falsify, /compare, GET /tools, /capabilities.
-  NOT: /sensitivity ve /uncertainty rotasi YOK (404).
+  /fit: fit_logistic_service, /falsify, /compare, /sensitivity, GET /tools, /capabilities.
+  NOT: /uncertainty rotasi YOK (404).
 - src/axiomize/server/mcp_server.py -> _call_tool: solve/simulate/validate hepsi
   validate_sir_service cagirir (solve icin solve_sir_service DEGIL);
   uncertainty_analysis gercek servis cagirmaz, echo stub dondurur.
@@ -14,10 +14,9 @@ Kapsam (kod okuma ile dogrulandi):
   sensitivity_service, falsify_service, compare_service, tools/capabilities.
 
 Bu dosya gercek durumu assert eder: parite olan yerde PASS, kirik yerde
-acik mesajla FAIL (sahte PASS yok). Bilinen 3 kirik:
+acik mesajla FAIL (sahte PASS yok). Bilinen 2 kirik:
   1) MCP solve, solve degil validate dondurur (fazladan 'validation_checks').
   2) MCP uncertainty_analysis echo stub'dur, core servis cagirmaz.
-  3) REST'te /sensitivity rotasi yoktur (404), oysa sensitivity_service + MCP vardir.
 """
 
 from __future__ import annotations
@@ -183,9 +182,7 @@ def test_mcp_uncertainty_calls_core_service():
 def test_rest_sensitivity_route_exists_live():
     """REST sensitivity endpointi core sensitivity_service'e bagli olmali.
 
-    GERCEK: rest_server.py'de /sensitivity rotasi yok (404); oysa
-    sensitivity_service ve MCP sensitivity_analysis mevcut.
-    Bu test parite kirik oldugu icin FAIL verir.
+    The payload passes samples=8 so the live Monte Carlo stays cheap.
     """
     from axiomize.server.rest_server import start_server
 
@@ -196,7 +193,7 @@ def test_rest_sensitivity_route_exists_live():
     try:
         code, body = _rest_post(
             port, "/sensitivity",
-            {"params": {"beta": 0.3, "gamma": 0.1}, "N": 100000.0, "I0": 10.0},
+            {"params": {"beta": 0.3, "gamma": 0.1}, "N": 100000.0, "I0": 10.0, "samples": 8},
         )
         assert code == 200, (
             f"PARITE KIRIK (REST sensitivity): HTTP {code}: {body} "
